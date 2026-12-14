@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
       status: '/deepseek-usage/v1/status',
       overview: '/deepseek-usage/v1/overview',
       localUsage: '/deepseek-usage/v1/local-usage',
+      glmUsage: '/deepseek-usage/v1/glm-usage',
       refresh: '/deepseek-usage/v1/refresh',
     }
     /** First-sync poll cadence and ceiling (1.5s x 200 is about five minutes). */
@@ -128,7 +129,7 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "余额暂不可用",
       "card.ulmPending": "正在同步 UncensoredLLM 余额…",
       "card.ulmLow": "余额偏低，请及时充值",
-      "balance.providersNote": "余额与累计消费：DeepSeek 平台账单，GLM / Kimi / MiniMax 平台 API 或网页快照，UncensoredLLM 仅余额；Token 与调用次数：DeepSeek 来自开放平台账单，其余来自 DSH 本机会话日志。",
+      "balance.providersNote": "余额与累计消费：DeepSeek 平台账单，GLM / Kimi / MiniMax 平台 API 或网页快照，UncensoredLLM 仅余额；Token 与调用次数：DeepSeek 来自开放平台账单，GLM 来自费用账单导出，其余来自 DSH 本机会话日志。",
       "local.title": "UncensoredLLM Token 用量（本机记录）",
       "local.hint": "来自 DSH 本机会话日志，按 UTC 日统计；与中转账单可能有差异",
       "local.sessions": "{count} 个会话",
@@ -206,6 +207,9 @@ window.__ModuleLoader__.load({
       "local.noDataPlatform": "平台账单不提供 Token/调用明细",
       "local.apiSource": "余额来自平台 API",
       "local.platformNoTokens": "平台不提供 Token/调用明细",
+      "local.glmBillSource": "Token/调用来自 GLM 费用账单导出",
+      "local.glmBillCoverage": "账单月份 {months}",
+      "local.glmBillUntil": "明细截至 {date}",
       "local.otherTitle": "本机其他模型（未匹配平台）",
       "local.otherHint": "来自本机会话日志；未归入上述平台的自建 / 本地路由",
       "card.dsSub": "累计消费 {spend} · 赠送余额 {bonus}",
@@ -215,7 +219,7 @@ window.__ModuleLoader__.load({
       "card.spendReason.generic": "平台未提供",
       "card.spend30dSub": "近30天消费 {value}",
       "combined.other": "本机其他模型",
-      "combined.unknown": "GLM / Kimi 平台不提供 Token/调用明细；本机无直连记录时显示 —，不计入合计。",
+      "combined.unknown": "未接入 Token/调用数据的平台（本机无直连记录）显示 —，不计入合计。",
       "combined.cell": "{tokens} Token · {calls} 次",
       "combined.colName": "平台 / 模型",
       "combined.colSource": "数据来源",
@@ -223,10 +227,12 @@ window.__ModuleLoader__.load({
       "combined.totalHint": "有数据源的行合计",
       "combined.source.bill": "平台账单",
       "combined.source.local": "本机会话",
+      "combined.source.billExport": "费用账单导出",
       "combined.source.unavailable": "平台不提供，本机无记录",
-      "combined.unknownShort": "GLM / Kimi 平台不提供 Token/调用明细",
+      "combined.unknownShort": "部分平台无 Token/调用数据",
       "combined.dayEmpty": "当日无调用记录",
-      "data.rulesNote": "无数据源的项显示「—」且不计入合计；GLM 模型经 UncensoredLLM 中转时计入 UncensoredLLM；MiniMax 平台仅提供区间账单，不提供账户累计值。"
+      "column.otherTokens": "不区分",
+      "data.rulesNote": "无数据源的项显示「—」且不计入合计；GLM 模型经 UncensoredLLM 中转时计入 UncensoredLLM；GLM 费用账单中计价类型为「不区分输入输出」的 Token 单列在「不区分」列；MiniMax 平台仅提供区间账单，不提供账户累计值。"
     }
     const EN = {
       "footer.label": "Balance/Token",
@@ -271,7 +277,7 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "Balance unavailable",
       "card.ulmPending": "Syncing UncensoredLLM balance…",
       "card.ulmLow": "Low balance — top up soon",
-      "balance.providersNote": "Balances and total spend come from platform bills/APIs or web snapshots; token and call counts come from the DeepSeek platform bill for DeepSeek and from DSH local Session logs for the rest.",
+      "balance.providersNote": "Balances and total spend come from platform bills/APIs or web snapshots; token and call counts come from the DeepSeek platform bill for DeepSeek, the GLM expense-bill export for GLM, and DSH local Session logs for the rest.",
       "local.title": "UncensoredLLM token usage (local records)",
       "local.hint": "Folded from DSH local Session logs and counted by UTC day; may differ from the relay bill",
       "local.sessions": "{count} sessions",
@@ -349,6 +355,9 @@ window.__ModuleLoader__.load({
       "local.noDataPlatform": "The platform bill provides no token/call details",
       "local.apiSource": "Balance from the provider API",
       "local.platformNoTokens": "The platform provides no token/call details",
+      "local.glmBillSource": "Tokens/calls from the GLM expense-bill export",
+      "local.glmBillCoverage": "Bill months {months}",
+      "local.glmBillUntil": "Details through {date}",
       "local.otherTitle": "Other local models (not matched to a provider)",
       "local.otherHint": "From local Session logs; self-hosted / local routes not matched to the providers above",
       "card.dsSub": "Total spend {spend} · Granted balance {bonus}",
@@ -358,7 +367,7 @@ window.__ModuleLoader__.load({
       "card.spendReason.generic": "not provided by the platform",
       "card.spend30dSub": "Last 30 days {value}",
       "combined.other": "Other local models",
-      "combined.unknown": "GLM / Kimi provide no token/call details; without local direct calls they show — and are excluded from totals.",
+      "combined.unknown": "Providers without token/call data (and no local direct calls) show — and are excluded from totals.",
       "combined.cell": "{tokens} tokens · {calls} calls",
       "combined.colName": "Provider / model",
       "combined.colSource": "Source",
@@ -366,10 +375,12 @@ window.__ModuleLoader__.load({
       "combined.totalHint": "Rows with data",
       "combined.source.bill": "Platform bill",
       "combined.source.local": "Local Sessions",
+      "combined.source.billExport": "Expense-bill export",
       "combined.source.unavailable": "Not provided; no local records",
-      "combined.unknownShort": "GLM / Kimi provide no token/call details",
+      "combined.unknownShort": "Some providers provide no token/call data",
       "combined.dayEmpty": "No usage on this day",
-      "data.rulesNote": "Missing sources show — and are excluded from totals; GLM models routed through UncensoredLLM count under UncensoredLLM; the MiniMax console only offers range bills, not an account lifetime total."
+      "column.otherTokens": "Unspecified",
+      "data.rulesNote": "Missing sources show — and are excluded from totals; GLM models routed through UncensoredLLM count under UncensoredLLM; GLM tokens billed as 不区分输入输出 (unified input/output) appear in the Unspecified column; the MiniMax console only offers range bills, not an account lifetime total."
     }
 
     /** Theme tokens used by this panel (no literal colors in UI chrome). */
@@ -584,6 +595,17 @@ window.__ModuleLoader__.load({
       }
       const query = params.toString()
       return requestJson(ROUTES.localUsage + (query === '' ? '' : '?' + query))
+    }
+    /** GLM token/call history imported from BigModel expense-bill exports. */
+    function fetchGlmUsage(filters) {
+      const params = new URLSearchParams()
+      if (filters.from && filters.to) {
+        params.set('from', filters.from)
+        params.set('to', filters.to)
+      }
+      if (filters.model) params.set('model', filters.model)
+      const query = params.toString()
+      return requestJson(ROUTES.glmUsage + (query === '' ? '' : '?' + query))
     }
     function postRefresh() {
       return requestJson(ROUTES.refresh, { method: 'POST' })
@@ -1186,6 +1208,7 @@ window.__ModuleLoader__.load({
       const [refreshError, setRefreshError] = useState(null)
       const [allTime, setAllTime] = useState(null)
       const [localUsage, setLocalUsage] = useState(null)
+      const [glmUsage, setGlmUsage] = useState(null)
       const [view, setView] = useState({ data: null, loading: false, error: null })
       const [chartTip, setChartTip] = useState(null)
       const [preset, setPreset] = useState('all')
@@ -1237,6 +1260,7 @@ window.__ModuleLoader__.load({
             setStaleError(next.error || null)
             // Session logs can grow between panel loads; refresh the local fold too.
             void loadLocalUsage()
+            void loadGlmUsage()
           } catch (error) {
             void error
           }
@@ -1277,6 +1301,17 @@ window.__ModuleLoader__.load({
           if (aliveRef.current) setLocalUsage(null)
         }
       }
+      /** GLM token/call history from the imported expense-bill snapshot. */
+      async function loadGlmUsage(nextFilters) {
+        const filters = nextFilters || currentFilters()
+        const range = rangeForPreset(filters.preset, filters.customFrom, filters.customTo)
+        try {
+          const data = await fetchGlmUsage({ from: range.from, to: range.to, model: filters.modelFilter })
+          if (aliveRef.current) setGlmUsage(data.available === false ? null : data)
+        } catch (error) {
+          if (aliveRef.current) setGlmUsage(null)
+        }
+      }
       /**
        * Fetch the overview for one filter set. All-time-equivalent requests reuse
        * the already loaded all-history payload instead of hitting the route again.
@@ -1290,6 +1325,7 @@ window.__ModuleLoader__.load({
         setView((previous) => ({ data: previous.data, loading: true, error: null }))
         // The local relay-usage fold is independent of the DeepSeek overview.
         void loadLocalUsage(filters)
+        void loadGlmUsage(filters)
         const cachedAllTime = allTimeRef.current
         if (isAllTime && cachedAllTime !== null) {
           if (aliveRef.current && sequence === viewSeqRef.current) {
@@ -1703,12 +1739,16 @@ window.__ModuleLoader__.load({
       function renderCombinedOverview() {
         const dsTotals = viewData !== null && viewData.totals !== null && typeof viewData.totals === 'object' ? viewData.totals : null
         const localTotals = localUsage !== null && localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
-        if (dsTotals === null && localTotals === null) return null
+        if (dsTotals === null && localTotals === null && glmUsage === null) return null
         const dsTokens = dsTotals === null ? null : Number(dsTotals.tokens) || 0
         const dsRequests = dsTotals === null ? null : Number(dsTotals.requests) || 0
         const blocks = new Map()
         if (localUsage !== null && Array.isArray(localUsage.byProvider)) {
           for (const block of localUsage.byProvider) blocks.set(block.provider, block)
+        }
+        // GLM platform usage (expense-bill export) overrides the local fold when available.
+        if (glmUsage !== null && glmUsage.totals !== null && typeof glmUsage.totals === 'object') {
+          blocks.set('glm', Object.assign({}, glmUsage, glmUsage.totals, { known: true }))
         }
         const localProviders = PROVIDERS.filter((provider) => provider.id !== 'deepseek')
         const platformIds = new Set(PROVIDERS.map((provider) => provider.id))
@@ -1723,7 +1763,7 @@ window.__ModuleLoader__.load({
         const hasOther = otherRequests > 0
         const metricOf = (provider) => {
           const block = blocks.get(provider.id)
-          if (block !== undefined && (Number(block.requests) || 0) > 0) {
+          if (block !== undefined && (block.known === true || (Number(block.requests) || 0) > 0)) {
             return { known: true, tokens: Number(block.tokens) || 0, requests: Number(block.requests) || 0 }
           }
           return { known: false, tokens: null, requests: null }
@@ -1866,7 +1906,9 @@ window.__ModuleLoader__.load({
               label: t(provider.labelKey),
               color: provider.accent,
               metric,
-              source: metric.known ? t('combined.source.local') : t('combined.source.unavailable'),
+              source: metric.known
+                ? t(provider.id === 'glm' && glmUsage !== null ? 'combined.source.billExport' : 'combined.source.local')
+                : t('combined.source.unavailable'),
             }
           }),
           ...(hasOther
@@ -1942,16 +1984,21 @@ window.__ModuleLoader__.load({
 
       /** One usage block per non-DeepSeek platform, plus unmatched local models. */
       function renderProviderUsageSections() {
-        if (localUsage === null || typeof localUsage !== 'object') return null
+        if ((localUsage === null || typeof localUsage !== 'object') && glmUsage === null) return null
         const blocks = new Map()
-        if (Array.isArray(localUsage.byProvider)) {
+        if (localUsage !== null && Array.isArray(localUsage.byProvider)) {
           for (const block of localUsage.byProvider) blocks.set(block.provider, block)
         }
         const platformIds = new Set(PROVIDERS.map((provider) => provider.id))
         const dash = '—'
         const platformSections = PROVIDERS.filter((provider) => provider.id !== 'deepseek').map((provider) => {
-          const block = blocks.get(provider.id) ?? null
-          const known = block !== null && (Number(block.requests) || 0) > 0
+          const localBlock = blocks.get(provider.id) ?? null
+          const platformBlock = provider.id === 'glm' && glmUsage !== null && glmUsage.totals !== null && typeof glmUsage.totals === 'object'
+            ? glmUsage
+            : null
+          const block = platformBlock !== null ? Object.assign({}, platformBlock, platformBlock.totals) : localBlock
+          const known = block !== null && (platformBlock !== null || (Number(block.requests) || 0) > 0)
+          const hasOtherTokens = known && (Number(block.other) || 0) > 0
           const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
             ? balances[provider.id]
             : null
@@ -1980,13 +2027,25 @@ window.__ModuleLoader__.load({
               hints.push(t('card.cashSub', { value: formatMoney2(entry.cash, entry.currency || 'CNY') }))
             }
           }
-          if (provider.id === 'glm' || provider.id === 'kimi') hints.push(t('local.platformNoTokens'))
-          hints.push(t('local.localSource'))
+          if (provider.id === 'glm' && platformBlock !== null) {
+            hints.push(t('local.glmBillSource'))
+            const months = platformBlock.coverage !== null && platformBlock.coverage !== undefined && Array.isArray(platformBlock.coverage.months)
+              ? platformBlock.coverage.months
+              : []
+            if (months.length > 0) hints.push(t('local.glmBillCoverage', { months: months[0] + ' ~ ' + months[months.length - 1] }))
+            if (platformBlock.coverage !== null && platformBlock.coverage !== undefined && typeof platformBlock.coverage.lastDate === 'string') {
+              hints.push(t('local.glmBillUntil', { date: platformBlock.coverage.lastDate }))
+            }
+          } else {
+            if (provider.id === 'glm' || provider.id === 'kimi') hints.push(t('local.platformNoTokens'))
+            hints.push(t('local.localSource'))
+          }
           const summary = h('div', { style: S.summary },
             summaryStat(t('summary.tokens'), known ? formatInteger(block.tokens) : dash, 'tokens', provider.accent),
             summaryStat(t('column.input'), known ? formatInteger(block.input) : dash, 'input'),
             summaryStat(t('column.output'), known ? formatInteger(block.output) : dash, 'output'),
             summaryStat(t('column.cache'), known ? formatInteger(block.cache) : dash, 'cache'),
+            hasOtherTokens ? summaryStat(t('column.otherTokens'), formatInteger(block.other), 'other', provider.accent) : null,
             summaryStat(t('summary.requests'), known ? t('unit.times', { value: formatInteger(block.requests) }) : dash, 'requests'))
           const emptyNote = known
             ? null
@@ -2031,6 +2090,7 @@ window.__ModuleLoader__.load({
                   h('th', { style: S.thNum }, t('column.input')),
                   h('th', { style: S.thNum }, t('column.output')),
                   h('th', { style: S.thNum }, t('column.cache')),
+                  hasOtherTokens ? h('th', { style: S.thNum }, t('column.otherTokens')) : null,
                   h('th', { style: S.thNum }, t('column.requests')))),
                 h('tbody', null, block.byModel.map((row) => h('tr', { key: row.model },
                   h('td', { style: S.td }, h('div', { style: S.cellMain }, row.model)),
@@ -2038,10 +2098,11 @@ window.__ModuleLoader__.load({
                   h('td', { style: S.tdNum }, formatInteger(row.input)),
                   h('td', { style: S.tdNum }, formatInteger(row.output)),
                   h('td', { style: S.tdNum }, formatInteger(row.cache)),
+                  hasOtherTokens ? h('td', { style: S.tdNum }, formatInteger(row.other)) : null,
                   h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
         })
 
-        const otherBlocks = (Array.isArray(localUsage.byProvider) ? localUsage.byProvider : [])
+        const otherBlocks = (localUsage !== null && Array.isArray(localUsage.byProvider) ? localUsage.byProvider : [])
           .filter((block) => block.provider !== 'deepseek' && !platformIds.has(block.provider))
         const otherTotals = { tokens: 0, input: 0, output: 0, cache: 0, requests: 0 }
         const otherRows = []

@@ -37,7 +37,16 @@
  *  - GET  /deepseek-usage/v1/status
  *  - GET  /deepseek-usage/v1/overview?from=YYYY-MM-DD&to=YYYY-MM-DD&key=&model=
  *  - GET  /deepseek-usage/v1/local-usage?from=YYYY-MM-DD&to=YYYY-MM-DD&model=
+ *  - GET  /deepseek-usage/v1/glm-usage?from=YYYY-MM-DD&to=YYYY-MM-DD&model=
  *  - POST /deepseek-usage/v1/refresh
+ *
+ * GLM token/call history: the BigModel console's per-day expense-bill export
+ * contains token usage (输入/输出/缓存命中/不区分输入输出) and API request
+ * counts. `setup/import-glm-bills.py` folds those xlsx exports into
+ * `~/.dsh/deepseek-usage-web/glm-usage.json`, which this route serves. GLM
+ * platform spend still comes from the account API / monthly bill; the bill
+ * export only supplies usage. The imported file is optional: when missing the
+ * route reports `available:false` and the Client keeps the old "—" behaviour.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -50,6 +59,7 @@ export const inject = ['webServer', 'deepseekAccount', 'credentials']
 const ROUTE_STATUS = '/deepseek-usage/v1/status'
 const ROUTE_OVERVIEW = '/deepseek-usage/v1/overview'
 const ROUTE_LOCAL_USAGE = '/deepseek-usage/v1/local-usage'
+const ROUTE_GLM_USAGE = '/deepseek-usage/v1/glm-usage'
 const ROUTE_REFRESH = '/deepseek-usage/v1/refresh'
 
 /** Cached data younger than this is served without a platform round trip. */
@@ -96,6 +106,8 @@ const PROVIDER_CREDENTIALS = {
 }
 /** Agent-refreshed web snapshots (balances/usages scraped from platform consoles). */
 const WEB_CACHE_PATH = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'deepseek-usage-web', 'providers.json')
+/** GLM usage snapshot imported from BigModel's expense-bill xlsx exports. */
+const GLM_USAGE_PATH = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'deepseek-usage-web', 'glm-usage.json')
 /** Amount CSV types that count as token usage. */
 const TOKEN_TYPES = new Set(['output_tokens', 'input_tokens', 'input_cache_hit_tokens', 'input_cache_miss_tokens'])
 /** Stable error codes mirrored by the client's localized copy. */
@@ -143,6 +155,11 @@ export function apply(ctx) {
       kind: 'exact',
       path: ROUTE_LOCAL_USAGE,
       handler: (request, response) => handleJson(ctx, request, response, () => store.localOverview(request)),
+    },
+    {
+      kind: 'exact',
+      path: ROUTE_GLM_USAGE,
+      handler: (request, response) => handleJson(ctx, request, response, () => store.glmOverview(request)),
     },
     {
       kind: 'exact',
@@ -224,6 +241,7 @@ function createUsageStore(ctx) {
     status,
     overview,
     localOverview,
+    glmOverview,
     refresh,
     refreshBalances,
   }
@@ -332,6 +350,15 @@ function createUsageStore(ctx) {
     const query = parseQuery(url)
     const data = await localUsage.read(query.refresh === true)
     return Object.assign({ ok: true }, summarizeLocalUsage(data, query))
+  }
+
+  /** GET /glm-usage: GLM token/call history imported from expense-bill exports. */
+  async function glmOverview(request) {
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    const query = parseQuery(url)
+    const data = readGlmUsageSnapshot()
+    if (data === null) return { ok: true, available: false }
+    return Object.assign({ ok: true, available: true }, summarizeGlmUsage(data, query))
   }
 
   /** POST /refresh: re-read the platform dataset and both provider balances. */
@@ -1099,6 +1126,77 @@ function readWebCache() {
     void error
   }
   return null
+}
+
+/** Cached read of the GLM bill-export snapshot, keyed by mtime. */
+let glmUsageCache = null
+function readGlmUsageSnapshot() {
+  try {
+    const stat = statSync(GLM_USAGE_PATH)
+    if (glmUsageCache !== null && glmUsageCache.mtimeMs === stat.mtimeMs && glmUsageCache.size === stat.size) return glmUsageCache.data
+    const parsed = JSON.parse(readFileSync(GLM_USAGE_PATH, 'utf8'))
+    if (parsed === null || typeof parsed !== 'object' || !Array.isArray(parsed.byDay) || !Array.isArray(parsed.byModel)) return null
+    glmUsageCache = { mtimeMs: stat.mtimeMs, size: stat.size, data: parsed }
+    return parsed
+  } catch (error) {
+    void error
+    return null
+  }
+}
+
+/**
+ * Filter and aggregate the imported GLM usage snapshot for one query. The
+ * shape mirrors `summarizeLocalUsage` so the Client can treat the GLM block
+ * like any other provider usage block (plus `other` for 不区分输入输出 tokens
+ * and the monthly bill metadata).
+ */
+function summarizeGlmUsage(data, query) {
+  const from = query.from === undefined ? null : query.from
+  const to = query.to === undefined ? null : query.to
+  const model = query.model === undefined ? null : query.model
+  const fields = ['tokens', 'input', 'output', 'cache', 'other', 'requests']
+  const totals = { tokens: 0, input: 0, output: 0, cache: 0, other: 0, requests: 0 }
+  const byDay = []
+  const byModelMap = new Map()
+  for (const day of data.byDay) {
+    if (from !== null && day.date < from) continue
+    if (to !== null && day.date > to) continue
+    const models = (Array.isArray(day.models) ? day.models : []).filter((item) => model === null || item.model === model)
+    if (models.length === 0) continue
+    const dayEntry = { date: day.date, tokens: 0, input: 0, output: 0, cache: 0, other: 0, requests: 0, models: [] }
+    for (const item of models) {
+      const row = { model: item.model, tokens: 0, input: 0, output: 0, cache: 0, other: 0, requests: 0 }
+      for (const field of fields) {
+        const value = Number(item[field]) || 0
+        row[field] = value
+        dayEntry[field] += value
+        totals[field] += value
+      }
+      dayEntry.models.push(row)
+      let modelEntry = byModelMap.get(item.model)
+      if (modelEntry === undefined) {
+        modelEntry = { model: item.model, tokens: 0, input: 0, output: 0, cache: 0, other: 0, requests: 0 }
+        byModelMap.set(item.model, modelEntry)
+      }
+      for (const field of fields) modelEntry[field] += row[field]
+    }
+    dayEntry.models.sort((left, right) => right.tokens - left.tokens || right.requests - left.requests)
+    byDay.push(dayEntry)
+  }
+  const byModel = [...byModelMap.values()].sort((left, right) => right.tokens - left.tokens || right.requests - left.requests)
+  const coverage = data.coverage !== null && typeof data.coverage === 'object' ? data.coverage : null
+  return {
+    provider: 'glm',
+    source: data.source === undefined ? 'glm-expense-bill-export' : data.source,
+    updatedAt: typeof data.generatedAt === 'number' ? data.generatedAt : null,
+    coverage: coverage === null ? null : { months: Array.isArray(coverage.months) ? coverage.months : [], firstDate: coverage.firstDate ?? null, lastDate: coverage.lastDate ?? null },
+    billing: data.billing !== null && typeof data.billing === 'object' ? data.billing : null,
+    firstDate: byDay.length === 0 ? null : byDay[0].date,
+    lastDate: byDay.length === 0 ? null : byDay[byDay.length - 1].date,
+    totals,
+    byDay,
+    byModel,
+  }
 }
 
 /** Client-facing summary of one cached provider balance read. */

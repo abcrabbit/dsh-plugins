@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-deepseek-usage",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "engines": {
     "dsh": "^0.3.0-rc.1"
