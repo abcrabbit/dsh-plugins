@@ -44,6 +44,25 @@
 | `browser-control` | 浏览器控制：用 Chrome 扩展驱动你真实在用的浏览器 | ✅ | ✅ |
 | `wechat-bridge` | 微信桥接：企业微信机器人收发消息（另含实验性个人微信通道） | ✅ | ✅ |
 
+## 单个插件的 Release 页
+
+每个插件仓库也有自己的 Release 页（标签 = `v<版本>`），可直接下载单插件 zip（`dsh-plugin-<名>-v<版本>.zip`，解压后选对应插件文件夹安装）：
+
+| 插件 | 版本 | GitHub Release | Gitee Release |
+|---|---|---|---|
+| `screenshot-insert` | 1.3.4 | [v1.3.4](https://github.com/abcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.4) | [v1.3.4](https://gitee.com/bcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.4) |
+| `prompt-enhance` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.3) |
+| `deliverable-hover-menu` | 1.0.5 | [v1.0.5](https://github.com/abcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) | [v1.0.5](https://gitee.com/bcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) |
+| `deliverable-link-route` | 1.0.2 | [v1.0.2](https://github.com/abcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) | [v1.0.2](https://gitee.com/bcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) |
+| `session-delete-v3` | 3.0.4 | [v3.0.4](https://github.com/abcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) | [v3.0.4](https://gitee.com/bcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) |
+| `deepseek-usage` | 1.3.3 | [v1.3.3](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.3.3) | [v1.3.3](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.3.3) |
+| `preview-popout` | 1.0.6 | [v1.0.6](https://github.com/abcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) | [v1.0.6](https://gitee.com/bcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) |
+| `token-usage-display` | 1.2.0 | [v1.2.0](https://github.com/abcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) | [v1.2.0](https://gitee.com/bcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) |
+| `browser-control` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) |
+| `wechat-bridge` | 0.1.3 | [v0.1.3](https://github.com/abcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) | [v0.1.3](https://gitee.com/bcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) |
+
+> `preview-popout` 的原生窗口壳不随单插件 zip 分发，仍需从本整包运行 `setup\build-native.ps1`（仅 Windows）。
+
 ## 兼容性
 
 - 适配 DSH **0.3.0-rc.1**（插件声明 `engines.dsh: ^0.3.0-rc.1`）；0.2.2 及更早版本请使用 v1.3.2
