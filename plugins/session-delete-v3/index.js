@@ -45,15 +45,14 @@ export function apply(ctx) {
     const tryRegister = () => {
       if (disposed) return
       const webServer = ctx.get('webServer')
-      const connection = ctx.get('connection')
-      if (webServer === undefined || connection === undefined) {
+      if (webServer === undefined) {
         retryTimer = setTimeout(tryRegister, 200)
         return
       }
       disposers = [
-        webServer.register({ kind: 'exact', path: PENDING_ROUTE, handler: (request, response) => handleRoute(ctx, connection, 'pending', request, response) }),
-        webServer.register({ kind: 'exact', path: DELETE_ROUTE, handler: (request, response) => handleRoute(ctx, connection, 'delete', request, response) }),
-        webServer.register({ kind: 'exact', path: CANCEL_ROUTE, handler: (request, response) => handleRoute(ctx, connection, 'cancel', request, response) }),
+        webServer.register({ kind: 'exact', path: PENDING_ROUTE, handler: (request, response) => handleRoute(ctx, 'pending', request, response) }),
+        webServer.register({ kind: 'exact', path: DELETE_ROUTE, handler: (request, response) => handleRoute(ctx, 'delete', request, response) }),
+        webServer.register({ kind: 'exact', path: CANCEL_ROUTE, handler: (request, response) => handleRoute(ctx, 'cancel', request, response) }),
       ]
     }
     tryRegister()
@@ -97,18 +96,14 @@ export function apply(ctx) {
 /**
  * Answer one queue route.
  * @param ctx - Host plugin Context.
- * @param connection - Host Connection service (route trust + browser auth).
  * @param route - one of pending / delete / cancel.
  * @param request - Incoming HTTP request.
  * @param response - Incoming HTTP response.
  */
-async function handleRoute(ctx, connection, route, request, response) {
+async function handleRoute(ctx, route, request, response) {
   try {
-    const rejection = connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, { ok: false, code: 'unauthorized', message: 'request is not an authenticated browser request' })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (route === 'pending') {
       if (request.method !== 'GET' && request.method !== 'POST') {
         sendJson(response, 405, { ok: false, code: 'method-not-allowed', message: 'only GET is accepted' })

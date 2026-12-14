@@ -64,7 +64,7 @@ const DARWIN_SCREENCAPTURE = '/usr/sbin/screencapture'
 const WINDOWS_CAPTURE_WORKER = fileURLToPath(new URL('./capture.ps1', import.meta.url))
 
 /** Services the Host half needs before it can register the route. */
-export const inject = ['webServer', 'connection']
+export const inject = ['webServer']
 
 /** Failure carrying a stable code so the Client can localize it. */
 class CaptureError extends Error {
@@ -87,7 +87,6 @@ class CaptureError extends Error {
  */
 export function apply(ctx) {
   const webServer = ctx.webServer
-  const connection = ctx.connection
   const worker = new WindowsCaptureWorker(ctx.logger)
   let inFlight = 0
 
@@ -95,7 +94,7 @@ export function apply(ctx) {
     () => webServer.register({
       kind: 'exact',
       path: ROUTE_PATH,
-      handler: (request, response) => handleRequest(ctx, connection, request, response, worker, {
+      handler: (request, response) => handleRequest(ctx, request, response, worker, {
         enter: () => {
           if (inFlight >= MAX_CONCURRENT_ACTIONS) return false
           inFlight += 1
@@ -119,19 +118,15 @@ export function apply(ctx) {
 /**
  * Answer one screenshot action.
  * @param ctx - Host plugin Context.
- * @param connection - Host Connection service (route trust + browser auth).
  * @param request - Incoming HTTP request.
  * @param response - Incoming HTTP response.
  * @param worker - Windows capture worker owned by this plugin.
  * @param gate - concurrency gate for capture actions.
  */
-async function handleRequest(ctx, connection, request, response, worker, gate) {
+async function handleRequest(ctx, request, response, worker, gate) {
   try {
-    const rejection = connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, { ok: false, code: 'unauthorized', message: 'request is not an authenticated browser request' })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (request.method !== 'POST') {
       sendJson(response, 405, { ok: false, code: 'method-not-allowed', message: 'only POST is accepted' })
       return

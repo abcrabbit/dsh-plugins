@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Deliverable Hover Menu",
+    "title": "Deliverable hover menu",
     "description": "Adds a hover menu to conversation file links and delivered-file cards: open with the default program, show the containing folder, copy the file, or copy its full path."
   }
 }

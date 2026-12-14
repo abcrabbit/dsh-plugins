@@ -18,8 +18,10 @@ DSH Desktop 的 Electron 壳拒绝页面内 `window.open`，插件无法从页�
 - `native/electron/resources/app/main.js` 只做一件事：读取 Host 通过环境变量传入的
   **已认证预览 URL**，创建一个 1180×820、无菜单、无标签栏/地址栏/历史记录的原生窗口加载它；
   限制导航只能停留在同一 origin，`window.open` 一律拒绝。
-- Host 的 `/dsh-preview-popout/native` 路由负责生成该 URL（`connection.authenticatedUrl()`
-  启动令牌 + fragment 负载）并 `spawn` 这个壳；插件卸载时自动结束它拉起的窗口进程。
+- Host 的 `/dsh-preview-popout/native` 路由负责生成该 URL（DSH 0.2.2-rc.2 起
+  `connection.authenticatedUrl()` 已移除，改为从同步事件 `webserver/entry-url` 读取
+  Token Provider 贡献的启动令牌 URL，再附上 fragment 负载）并 `spawn` 这个壳；
+  插件卸载时自动结束它拉起的窗口进程。
 - 新窗口加载同一个 DSH Web 应用；本插件的 Client 半把 fragment 里的 Base64URL 负载按 **UTF-8 字节**解码
   （不能直接用 `atob` 的 Latin-1 结果，否则中文文件名会乱码），然后：选中同一会话、
   重新打开同一文件、把右侧预览面板铺满整个窗口，并上报 `/ready` 供诊断。
@@ -89,8 +91,9 @@ DSH Desktop 的 Electron 壳拒绝页面内 `window.open`，插件无法从页�
 
 ### 3. 原生窗口
 
-- Host 校验 `sessionId` 与文件资源地址，用 `ctx.connection.authenticatedUrl()` 生成与启动时
-  相同的已认证 URL，把 `{sessionId, address, title}` 的 Base64URL 负载放进 fragment；
+- Host 校验 `sessionId` 与文件资源地址，触发 `webserver/entry-url` 收集与启动时
+  相同的已认证 URL（带 `?token=…` 的 Token 登录链接），把 `{sessionId, address, title}`
+  的 Base64URL 负载放进 fragment；
   以环境变量（`DSH_PREVIEW_URL` / `DSH_PREVIEW_TITLE`）传给原生壳并 spawn。
 - 原生壳创建窗口时**先完全透明地显示**（`opacity: 0`，保证渲染器正常绘制），
   在页面把标题设为就绪标记前，窗口对用户不可见；本插件在应用整窗预览样式并绘制两帧后

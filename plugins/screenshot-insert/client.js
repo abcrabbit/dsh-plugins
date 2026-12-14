@@ -1491,7 +1491,10 @@ window.__ModuleLoader__.load({
           const conversation = resolveConversation()
           let drafts
           try {
-            drafts = conversation.createDrafts(sessionId, [file])
+            // DSH 0.2.2-rc.5 added the third `uploadImages` argument: an image
+            // draft created with `true` starts its upload immediately (the bytes
+            // no longer wait for submit). Older Hosts ignore the extra argument.
+            drafts = conversation.createDrafts(sessionId, [file], true)
           } catch (error) {
             const name = error !== null && typeof error === 'object' && typeof error.name === 'string' ? error.name : ''
             throw new ScreenshotError(name === 'UnsupportedImageMediaTypeError' ? 'unsupported' : 'insert-failed')

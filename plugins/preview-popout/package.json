@@ -1,7 +1,10 @@
 {
   "name": "dsh-plugin-preview-popout",
-  "version": "1.0.2",
+  "version": "1.0.5",
   "private": true,
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
   "type": "module",
   "description": "Detaches a right-side document preview tab into its own window: drag a tab chip out of the preview panel (or use its context menu) and the file reopens in a standalone browser window.",
   "exports": {

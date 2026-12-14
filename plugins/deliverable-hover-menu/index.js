@@ -39,7 +39,7 @@ const NUMERIC = /^\d+$/
 const PRESENT_OPEN_SEGMENT = 'present.open'
 
 /** Services the Host half needs before it can register the route. */
-export const inject = ['webServer', 'connection', 'sessionQuery', 'workspaceFiles', 'sandboxPolicy', 'fs']
+export const inject = ['webServer', 'sessionQuery', 'workspaceFiles', 'sandboxPolicy', 'fs']
 
 /**
  * Register the copy route for as long as this plugin is mounted.
@@ -47,12 +47,11 @@ export const inject = ['webServer', 'connection', 'sessionQuery', 'workspaceFile
  */
 export function apply(ctx) {
   const webServer = ctx.webServer
-  const connection = ctx.connection
   ctx.effect(
     () => webServer.register({
       kind: 'exact',
       path: ROUTE_PATH,
-      handler: (request, response) => handleRequest(ctx, connection, request, response),
+      handler: (request, response) => handleRequest(ctx, request, response),
     }),
     'deliverable-hover-menu: copy route',
   )
@@ -61,21 +60,13 @@ export function apply(ctx) {
 /**
  * Answer one copy request.
  * @param ctx - Host plugin Context.
- * @param connection - Host Connection service (route trust + browser auth).
  * @param request - Incoming HTTP request.
  * @param response - Incoming HTTP response.
  */
-async function handleRequest(ctx, connection, request, response) {
+async function handleRequest(ctx, request, response) {
   try {
-    const rejection = connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, {
-        ok: false,
-        code: 'unauthorized',
-        message: 'request is not an authenticated browser request',
-      })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (request.method !== 'POST') {
       sendJson(response, 405, { ok: false, code: 'method-not-allowed', message: 'only POST is accepted' })
       return

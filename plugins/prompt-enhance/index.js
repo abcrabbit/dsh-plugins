@@ -37,7 +37,7 @@ const SYSTEM_PROMPT = [
 ].join('\n')
 
 /** Services the Host half needs before it can register the route. */
-export const inject = ['webServer', 'connection', 'llm', 'agentDefaultModel']
+export const inject = ['webServer', 'llm', 'agentDefaultModel']
 
 /** Failure carrying a stable code so the Client can localize it. */
 class EnhanceError extends Error {
@@ -60,12 +60,11 @@ class EnhanceError extends Error {
  */
 export function apply(ctx) {
   const webServer = ctx.webServer
-  const connection = ctx.connection
   ctx.effect(
     () => webServer.register({
       kind: 'exact',
       path: ROUTE_PATH,
-      handler: (request, response) => handleRequest(ctx, connection, request, response),
+      handler: (request, response) => handleRequest(ctx, request, response),
     }),
     'prompt-enhance: enhance route',
   )
@@ -74,17 +73,13 @@ export function apply(ctx) {
 /**
  * Answer one rewrite request.
  * @param ctx - Host plugin Context.
- * @param connection - Host Connection service (route trust + browser auth).
  * @param request - Incoming HTTP request.
  * @param response - Incoming HTTP response.
  */
-async function handleRequest(ctx, connection, request, response) {
+async function handleRequest(ctx, request, response) {
   try {
-    const rejection = connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, { ok: false, code: 'unauthorized', message: 'request is not an authenticated browser request' })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (request.method !== 'POST') {
       sendJson(response, 405, { ok: false, code: 'method-not-allowed', message: 'only POST is accepted' })
       return

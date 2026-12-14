@@ -7,7 +7,10 @@ window.__ModuleLoader__.load({
   // (`@local/...`) or from a carried copy (`dsh-plugin-...`); the Loader keys
   // modules by the installed package name, so resolve the boot-graph id.
   id: (() => {
-    const candidates = ['@local/dsh-plugin-deepseek-usage', 'dsh-plugin-deepseek-usage']
+    // The profile installs the carried copy under the npm-style name; keep the
+    // workspace alias as the secondary candidate and as the boot-graph fallback
+    // order (an unavailable graph must default to the name this copy installs as).
+    const candidates = ['dsh-plugin-deepseek-usage', '@local/dsh-plugin-deepseek-usage']
     try {
       const boot = window.__DSH_BOOT__
       const entries = boot !== null && typeof boot === 'object' ? boot.entries : null
@@ -125,22 +128,22 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "余额暂不可用",
       "card.ulmPending": "正在同步 UncensoredLLM 余额…",
       "card.ulmLow": "余额偏低，请及时充值",
-      "balance.providersNote": "用量明细：DeepSeek 来自开放平台账单；UncensoredLLM 的 Token 用量来自本机会话日志。",
+      "balance.providersNote": "用量明细来自各家平台账单或本机会话日志；余额来自 API 或平台网页快照。",
       "local.title": "UncensoredLLM Token 用量（本机记录）",
       "local.hint": "来自 DSH 本机会话日志，按 UTC 日统计；与中转账单可能有差异",
       "local.sessions": "{count} 个会话",
       "chart.dsCost": "DeepSeek 消费",
       "chart.costUnavailable": "本地记录无金额",
-      "combined.title": "Token 用量总览（DeepSeek + UncensoredLLM）",
+      "combined.title": "Token 用量总览（全部平台）",
       "combined.hint": "两家合计，随下方时间范围联动",
       "combined.totalTokens": "合计 Token",
       "combined.totalRequests": "合计调用次数",
       "combined.deepseek": "DeepSeek",
       "combined.uncensored": "UncensoredLLM",
       "combined.legend": "柱状图底部为 DeepSeek，顶部为 UncensoredLLM",
-      "provider.deepseek": "DeepSeek 用量",
+      "provider.deepseek": "DeepSeek",
       "provider.deepseekHint": "来自 DeepSeek 开放平台账单",
-      "provider.uncensored": "UncensoredLLM 用量（本机记录）",
+      "provider.uncensored": "UncensoredLLM",
       "provider.uncensoredHint": "来自 DSH 本机会话日志，可能少于中转账单",
       "column.input": "输入 Token",
       "column.output": "输出 Token",
@@ -184,7 +187,22 @@ window.__ModuleLoader__.load({
       "column.cost": "金额",
       "column.requests": "调用次数",
       "table.empty": "暂无数据",
-      "model.tool": "工具调用"
+      "model.tool": "工具调用",
+      "provider.glm": "GLM",
+      "provider.minimax": "MiniMax",
+      "provider.kimi": "Kimi",
+      "card.dsBalance": "DeepSeek 余额",
+      "card.glmBalance": "GLM 余额",
+      "card.minimaxBalance": "MiniMax 余额",
+      "card.kimiBalance": "Kimi 余额",
+      "card.availableBalance": "可用余额",
+      "card.totalSpendSub": "累计消费 {value}",
+      "card.cashSub": "现金余额 {value}",
+      "local.balanceHint": "余额 {value}",
+      "local.totalSpendHint": "累计消费 {value}",
+      "local.webSource": "余额来自平台网页",
+      "local.localSource": "用量来自本机会话",
+      "local.noData": "本机暂无该平台调用记录"
     }
     const EN = {
       "footer.label": "Balance/Token",
@@ -229,22 +247,22 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "Balance unavailable",
       "card.ulmPending": "Syncing UncensoredLLM balance…",
       "card.ulmLow": "Low balance — top up soon",
-      "balance.providersNote": "Usage details: DeepSeek comes from the platform bill; UncensoredLLM token usage comes from local Session logs.",
+      "balance.providersNote": "Usage comes from platform bills or local Session logs; balances come from provider APIs or web snapshots.",
       "local.title": "UncensoredLLM token usage (local records)",
       "local.hint": "Folded from DSH local Session logs and counted by UTC day; may differ from the relay bill",
       "local.sessions": "{count} sessions",
       "chart.dsCost": "DeepSeek spend",
       "chart.costUnavailable": "No amount in local records",
-      "combined.title": "Token usage overview (DeepSeek + UncensoredLLM)",
+      "combined.title": "Token usage overview (all providers)",
       "combined.hint": "Both providers combined; follows the date range below",
       "combined.totalTokens": "Total tokens",
       "combined.totalRequests": "Total requests",
       "combined.deepseek": "DeepSeek",
       "combined.uncensored": "UncensoredLLM",
       "combined.legend": "Bars: DeepSeek at the bottom, UncensoredLLM on top",
-      "provider.deepseek": "DeepSeek usage",
+      "provider.deepseek": "DeepSeek",
       "provider.deepseekHint": "From the DeepSeek platform bill",
-      "provider.uncensored": "UncensoredLLM usage (local records)",
+      "provider.uncensored": "UncensoredLLM",
       "provider.uncensoredHint": "From DSH local Session logs; may be lower than the relay bill",
       "column.input": "Input tokens",
       "column.output": "Output tokens",
@@ -288,7 +306,22 @@ window.__ModuleLoader__.load({
       "column.cost": "Cost",
       "column.requests": "Requests",
       "table.empty": "No data",
-      "model.tool": "Tool calls"
+      "model.tool": "Tool calls",
+      "provider.glm": "GLM",
+      "provider.minimax": "MiniMax",
+      "provider.kimi": "Kimi",
+      "card.dsBalance": "DeepSeek balance",
+      "card.glmBalance": "GLM balance",
+      "card.minimaxBalance": "MiniMax balance",
+      "card.kimiBalance": "Kimi balance",
+      "card.availableBalance": "Available balance",
+      "card.totalSpendSub": "Total spend {value}",
+      "card.cashSub": "Cash {value}",
+      "local.balanceHint": "Balance {value}",
+      "local.totalSpendHint": "Total spend {value}",
+      "local.webSource": "Balance from the platform console",
+      "local.localSource": "Usage from local Sessions",
+      "local.noData": "No local calls recorded for this provider"
     }
 
     /** Theme tokens used by this panel (no literal colors in UI chrome). */
@@ -314,7 +347,25 @@ window.__ModuleLoader__.load({
       ulmAccentSoft: 'rgba(227, 154, 45, 0.18)',
       ulmAccentFaint: 'rgba(227, 154, 45, 0.09)',
       ulmAccentStroke: 'rgba(227, 154, 45, 0.48)',
+      glmAccent: '#12A594',
+      glmAccentFaint: 'rgba(18, 165, 148, 0.10)',
+      glmAccentStroke: 'rgba(18, 165, 148, 0.45)',
+      minimaxAccent: '#F45D48',
+      minimaxAccentFaint: 'rgba(244, 93, 72, 0.10)',
+      minimaxAccentStroke: 'rgba(244, 93, 72, 0.45)',
+      kimiAccent: '#6C5CE7',
+      kimiAccentFaint: 'rgba(108, 92, 231, 0.10)',
+      kimiAccentStroke: 'rgba(108, 92, 231, 0.45)',
     }
+
+    /** Provider registry shared by the footer strip, cards and usage sections. */
+    const PROVIDERS = [
+      { id: 'deepseek', short: 'DS', labelKey: 'provider.deepseek', cardLabelKey: 'card.dsBalance', accent: TOKENS.dsAccent, faint: TOKENS.dsAccentFaint, stroke: TOKENS.dsAccentStroke },
+      { id: 'ulm', short: 'uLlm', labelKey: 'provider.uncensored', cardLabelKey: 'card.ulmBalance', accent: TOKENS.ulmAccent, faint: TOKENS.ulmAccentFaint, stroke: TOKENS.ulmAccentStroke },
+      { id: 'glm', short: 'GLM', labelKey: 'provider.glm', cardLabelKey: 'card.glmBalance', accent: TOKENS.glmAccent, faint: TOKENS.glmAccentFaint, stroke: TOKENS.glmAccentStroke },
+      { id: 'minimax', short: 'MM', labelKey: 'provider.minimax', cardLabelKey: 'card.minimaxBalance', accent: TOKENS.minimaxAccent, faint: TOKENS.minimaxAccentFaint, stroke: TOKENS.minimaxAccentStroke },
+      { id: 'kimi', short: 'Kimi', labelKey: 'provider.kimi', cardLabelKey: 'card.kimiBalance', accent: TOKENS.kimiAccent, faint: TOKENS.kimiAccentFaint, stroke: TOKENS.kimiAccentStroke },
+    ]
 
     /** Number/cost/date formatting shared by every table and card. */
     const integerFormat = (() => {
@@ -360,6 +411,12 @@ window.__ModuleLoader__.load({
       } catch (error) {
         return '$' + number.toFixed(2)
       }
+    }
+    /** Prepaid CNY balances are shown with exactly two decimals. */
+    function formatMoney2(value, code) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return '—'
+      return currencySymbol(code) + number.toFixed(2)
     }
     function formatDateTime(timestamp) {
       if (typeof timestamp !== 'number' || !Number.isFinite(timestamp)) return null
@@ -646,6 +703,34 @@ window.__ModuleLoader__.load({
         textOverflow: 'ellipsis', fontVariantNumeric: 'tabular-nums', color: TOKENS.label2,
       },
       footerBalanceProvider: { color: TOKENS.label3, fontWeight: 600 },
+      footerStrip: {
+        position: 'fixed', zIndex: 40, boxSizing: 'border-box',
+        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4,
+        padding: '6px 6px', borderRadius: 'var(--dsw-radius-lg)',
+        border: '0.5px solid ' + TOKENS.cardStroke, background: TOKENS.cardFill,
+        boxShadow: '0 4px 14px rgba(15, 23, 42, 0.08)', cursor: 'pointer',
+      },
+      footerChip: {
+        display: 'inline-flex', alignItems: 'center', gap: 4,
+        minWidth: 0, padding: '2px 6px', borderRadius: 999,
+        border: '0.5px solid transparent',
+        fontSize: 11, lineHeight: '16px', fontVariantNumeric: 'tabular-nums',
+      },
+      footerChipDot: { width: 7, height: 7, borderRadius: '50%', flex: 'none' },
+      footerChipLabel: { color: TOKENS.label3, fontWeight: 600, whiteSpace: 'nowrap' },
+      footerChipValue: { color: TOKENS.label, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      footerGrid: {
+        display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 4, rowGap: 1,
+        width: '100%', minWidth: 0, overflow: 'hidden',
+      },
+      footerGridChip: {
+        display: 'flex', alignItems: 'center', gap: 2, minWidth: 0,
+        fontSize: 9, lineHeight: '12px', whiteSpace: 'nowrap', overflow: 'hidden',
+        fontVariantNumeric: 'tabular-nums',
+      },
+      footerGridDot: { width: 6, height: 6, borderRadius: '50%', flex: 'none' },
+      footerGridLabel: { color: TOKENS.label3, fontWeight: 600, flex: 'none' },
+      footerGridValue: { color: TOKENS.label, overflow: 'hidden', textOverflow: 'ellipsis' },
     }
 
     /** Native-looking button: hover/focus handled with React state (inline styles only). */
@@ -692,11 +777,12 @@ window.__ModuleLoader__.load({
     }
 
     function StatCard({ label, value, sub, danger, accent }) {
-      const tone = accent === 'ds'
-        ? { accent: TOKENS.dsAccent, fill: TOKENS.dsAccentFaint, stroke: TOKENS.dsAccentStroke }
-        : accent === 'ulm'
-          ? { accent: TOKENS.ulmAccent, fill: TOKENS.ulmAccentFaint, stroke: TOKENS.ulmAccentStroke }
-          : null
+      const provider = accent === undefined || accent === null
+        ? null
+        : PROVIDERS.find((item) => item.id === accent) ?? null
+      const tone = provider === null
+        ? null
+        : { accent: provider.accent, fill: provider.faint, stroke: provider.stroke }
       const cardStyle = tone === null ? S.card : Object.assign({}, S.card, { background: tone.fill, borderColor: tone.stroke })
       const labelStyle = tone === null ? S.cardLabel : Object.assign({}, S.cardLabel, { color: tone.accent, fontWeight: 600 })
       const valueStyle = danger === true
@@ -716,11 +802,14 @@ window.__ModuleLoader__.load({
         children)
     }
     function Section({ title, hint, children, accent }) {
-      const dot = accent === 'ds' ? TOKENS.dsAccent : accent === 'ulm' ? TOKENS.ulmAccent : null
+      const dot = accent === undefined || accent === null
+        ? null
+        : (PROVIDERS.find((item) => item.id === accent) ?? null)
+      const dotColor = dot === null ? null : dot.accent
       return h('section', { style: S.section },
         h('div', { style: S.sectionHead },
-          h('h2', { style: dot === null ? S.sectionTitle : Object.assign({}, S.sectionTitle, { display: 'inline-flex', alignItems: 'center', gap: 8 }) },
-            dot === null ? title : [h('span', { key: 'dot', style: { width: 9, height: 9, borderRadius: '50%', background: dot, flex: 'none' } }), title]),
+          h('h2', { style: dotColor === null ? S.sectionTitle : Object.assign({}, S.sectionTitle, { display: 'inline-flex', alignItems: 'center', gap: 8 }) },
+            dotColor === null ? title : [h('span', { key: 'dot', style: { width: 9, height: 9, borderRadius: '50%', background: dotColor, flex: 'none' } }), title]),
           hint === undefined ? null : h('span', { style: S.sectionHint }, hint)),
         children)
     }
@@ -800,6 +889,15 @@ window.__ModuleLoader__.load({
               ? next.balances
               : null
             setBalances(value)
+            const complete = value !== null && PROVIDERS.every((provider) => value[provider.id] !== null && typeof value[provider.id] === 'object')
+            if (!complete && attempts < 10) {
+              attempts += 1
+              retryTimer = window.setTimeout(() => {
+                retryTimer = 0
+                void load()
+              }, 3000)
+              return
+            }
             attempts = 0
             if (retryTimer !== 0) {
               window.clearTimeout(retryTimer)
@@ -889,7 +987,7 @@ window.__ModuleLoader__.load({
           const half = available / 2
           // Prefer the exact half split; keep a readable label by allowing a
           // slightly wider right half when indicators narrow the launcher.
-          const width = Math.round(Math.min(Math.max(half, 120), available - 72))
+          const width = Math.round(Math.min(Math.max(half, 140), available - 62))
           const compact = width < 134
           if (width < 90 || height < 36) {
             schedule()
@@ -908,7 +1006,8 @@ window.__ModuleLoader__.load({
             : Math.round(targetTop - baseTop)
           const next = { width, height, dx, dy, compact }
           if (previous === null || previous.width !== next.width || previous.height !== next.height
-            || previous.dx !== next.dx || previous.dy !== next.dy || previous.compact !== next.compact) {
+            || previous.dx !== next.dx || previous.dy !== next.dy || previous.compact !== next.compact
+            ) {
             splitRef.current = next
             setSplit(next)
           }
@@ -942,17 +1041,31 @@ window.__ModuleLoader__.load({
         }
       }, [wide])
 
-      const dsBalance = balances !== null && balances.deepseek !== null && typeof balances.deepseek === 'object' ? balances.deepseek : null
-      const ulmBalance = balances !== null && balances.ulm !== null && typeof balances.ulm === 'object' ? balances.ulm : null
-      const dsText = balances === null
-        ? t('footer.loading')
-        : dsBalance === null ? '—' : formatBalance(dsBalance.total, dsBalance.currency || 'CNY')
-      const ulmText = balances === null
-        ? t('footer.loading')
-        : ulmBalance === null || ulmBalance.available === null ? '—' : formatUsd(ulmBalance.available)
-      const ulmLow = ulmBalance !== null && ulmBalance.low === true
-      const balancesHint = balances === null ? t('footer.hint') : t('footer.balancesHint', { ds: dsText, ulm: ulmText })
       const compact = split !== null && split.compact === true
+      const providerChips = PROVIDERS.map((provider) => {
+        const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
+          ? balances[provider.id]
+          : null
+        let value = '—'
+        let full = '—'
+        if (balances === null) {
+          value = t('footer.loading')
+          full = t('footer.loading')
+        } else if (entry !== null) {
+          if (provider.id === 'deepseek') {
+            full = formatBalance(entry.total, entry.currency || 'CNY')
+            value = Number.isFinite(Number(entry.total)) ? Number(entry.total).toFixed(1) : '—'
+          } else if (provider.id === 'ulm') {
+            full = entry.available === null || entry.available === undefined ? '—' : formatUsd(entry.available)
+            value = entry.available === null || entry.available === undefined ? '—' : '$' + Number(entry.available).toFixed(0)
+          } else {
+            full = entry.available === null || entry.available === undefined ? '—' : formatMoney2(entry.available, entry.currency || 'CNY')
+            value = entry.available === null || entry.available === undefined ? '—' : Number(entry.available).toFixed(1)
+          }
+        }
+        return { provider, value, full, low: entry !== null && entry.low === true }
+      })
+      const detailHint = providerChips.map((chip) => chip.provider.short + ' ' + chip.full).join(' · ')
       const rowStyle = split === null ? {} : {
         width: split.width, height: split.height, marginBottom: -split.height,
         flex: '0 0 auto', position: 'relative', zIndex: 2,
@@ -963,12 +1076,12 @@ window.__ModuleLoader__.load({
         background: hovered ? TOKENS.hover : TOKENS.sidebarFill,
         borderRadius: '0 var(--dsw-radius-md) var(--dsw-radius-md) 0',
       }
-      return h('button', {
+      const entryButton = h('button', {
         ref: buttonRef,
         type: 'button',
         'data-testid': 'usage-footer-entry',
-        'aria-label': balancesHint,
-        title: balancesHint,
+        'aria-label': detailHint,
+        title: detailHint,
         onClick: props.onSelect,
         onMouseEnter: () => setHovered(true),
         onMouseLeave: () => setHovered(false),
@@ -990,34 +1103,13 @@ window.__ModuleLoader__.load({
           textAlign: 'left', cursor: 'pointer', outline: 'none',
           boxShadow: focused ? '0 0 0 var(--dsw-focus-ring-width, 2px) var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary))' : 'none',
         }, rowStyle),
-      }, wide ? h('span', {
-        style: {
-          display: 'flex', alignItems: 'center', gap: compact ? 4 : 6,
-          minWidth: 0, flex: '1 1 auto', overflow: 'hidden',
-        },
-        'aria-hidden': 'true',
-      }, [
-        // The currency glyph stays visible in both the wide and rail layouts.
-        h('span', {
-          key: 'glyph',
-          style: {
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            width: compact ? 12 : 14, flex: 'none',
-            fontSize: compact ? 12 : 14, fontWeight: 600, lineHeight: 1, color: TOKENS.label2,
-          },
-        }, '¥'),
-        h('span', { key: 'balances', style: S.footerBalances }, [
-          h('span', { key: 'ds', style: S.footerBalanceLine },
-            h('span', { style: Object.assign({}, S.footerBalanceProvider, { color: TOKENS.dsAccent }) }, t('footer.ds') + ' '),
-            h('span', null, dsText)),
-          h('span', {
-            key: 'ulm',
-            style: ulmLow ? Object.assign({}, S.footerBalanceLine, { color: TOKENS.danger }) : S.footerBalanceLine,
-          },
-            h('span', { style: Object.assign({}, S.footerBalanceProvider, { color: TOKENS.ulmAccent }) }, t('footer.ulm') + ' '),
-            h('span', null, ulmText)),
-        ]),
-      ]) : h('span', {
+      }, wide ? h('span', { style: S.footerGrid, 'aria-hidden': 'true' }, providerChips.map((chip) => h('span', {
+        key: chip.provider.id,
+        style: S.footerGridChip,
+      },
+      h('span', { style: Object.assign({}, S.footerGridDot, { background: chip.provider.accent }) }),
+      h('span', { style: S.footerGridLabel }, chip.provider.short),
+      h('span', { style: chip.low ? Object.assign({}, S.footerGridValue, { color: TOKENS.danger }) : S.footerGridValue }, chip.value)))) : h('span', {
         // Rail mode has no room for text; keep the currency glyph.
         'aria-hidden': 'true',
         style: {
@@ -1026,6 +1118,7 @@ window.__ModuleLoader__.load({
           fontSize: 16, fontWeight: 600, lineHeight: 1,
         },
       }, '¥'))
+      return entryButton
     }
 
     /** The global main-panel page: balance cards, filters, summary, chart, tables. */
@@ -1543,172 +1636,199 @@ window.__ModuleLoader__.load({
       /** Combined DeepSeek + UncensoredLLM token totals pinned to the top. */
       function renderCombinedOverview() {
         const dsTotals = viewData !== null && viewData.totals !== null && typeof viewData.totals === 'object' ? viewData.totals : null
-        const ulmTotals = localUsage !== null && localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
-        if (dsTotals === null && ulmTotals === null) return null
+        const localTotals = localUsage !== null && localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
+        if (dsTotals === null && localTotals === null) return null
         const dsTokens = dsTotals === null ? 0 : Number(dsTotals.tokens) || 0
-        const ulmTokens = ulmTotals === null ? 0 : Number(ulmTotals.tokens) || 0
+        const localTokens = localTotals === null ? 0 : Number(localTotals.tokens) || 0
         const dsRequests = dsTotals === null ? 0 : Number(dsTotals.requests) || 0
-        const ulmRequests = ulmTotals === null ? 0 : Number(ulmTotals.requests) || 0
+        const localRequests = localTotals === null ? 0 : Number(localTotals.requests) || 0
         const period = viewData !== null && typeof viewData.from === 'string' && typeof viewData.to === 'string'
           ? viewData.from + ' ~ ' + viewData.to
           : t('summary.allTime')
-        // Merge both daily series so one bar shows how each day splits.
+        const blocks = new Map()
+        if (localUsage !== null && Array.isArray(localUsage.byProvider)) {
+          for (const block of localUsage.byProvider) blocks.set(block.provider, block)
+        }
+        const localProviders = PROVIDERS.filter((provider) => provider.id !== 'deepseek')
+        // Merge DS and every local provider into one stacked daily series.
         const days = new Map()
         if (viewData !== null && Array.isArray(viewData.byDay)) {
-          for (const day of viewData.byDay) {
-            const cost = Number(day.cost)
-            days.set(day.date, {
-              ds: Number(day.tokens) || 0,
-              ulm: 0,
-              dsCost: Number.isFinite(cost) ? cost : null,
-            })
-          }
+          for (const day of viewData.byDay) days.set(day.date, { ds: Number(day.tokens) || 0, local: {} })
         }
-        if (localUsage !== null && Array.isArray(localUsage.byDay)) {
-          for (const day of localUsage.byDay) {
-            const ulm = Number(day.tokens) || 0
-            const existing = days.get(day.date)
-            if (existing === undefined) days.set(day.date, { ds: 0, ulm, dsCost: null })
-            else existing.ulm = ulm
+        for (const provider of localProviders) {
+          const block = blocks.get(provider.id)
+          if (block === undefined || !Array.isArray(block.byDay)) continue
+          for (const day of block.byDay) {
+            let entry = days.get(day.date)
+            if (entry === undefined) {
+              entry = { ds: 0, local: {} }
+              days.set(day.date, entry)
+            }
+            entry.local[provider.id] = Number(day.tokens) || 0
           }
         }
         const sorted = [...days.entries()].sort((left, right) => (left[0] < right[0] ? -1 : 1))
-        const max = sorted.reduce((peak, entry) => Math.max(peak, entry[1].ds + entry[1].ulm), 0)
+        const dayTotal = (entry) => {
+          let total = entry.ds
+          for (const provider of localProviders) total += entry.local[provider.id] || 0
+          return total
+        }
+        const max = sorted.reduce((peak, entry) => Math.max(peak, dayTotal(entry[1])), 0)
         return h(Section, { title: t('combined.title'), hint: t('combined.hint') },
           h('div', {
             style: Object.assign({}, S.summary, { background: 'linear-gradient(90deg, rgba(77, 107, 254, 0.08), rgba(227, 154, 45, 0.10))' }),
             'data-testid': 'usage-combined-summary',
           },
-            summaryStat(t('combined.totalTokens'), formatInteger(dsTokens + ulmTokens), 'total'),
+            summaryStat(t('combined.totalTokens'), formatInteger(dsTokens + localTokens), 'total'),
             summaryStat(t('combined.deepseek'), formatInteger(dsTokens), 'ds', TOKENS.dsAccent),
-            summaryStat(t('combined.uncensored'), formatInteger(ulmTokens), 'ulm', TOKENS.ulmAccent),
-            summaryStat(t('combined.totalRequests'), t('unit.times', { value: formatInteger(dsRequests + ulmRequests) }), 'requests'),
+            localProviders.map((provider) => summaryStat(
+              t(provider.labelKey),
+              formatInteger(blocks.has(provider.id) ? blocks.get(provider.id).tokens : 0),
+              provider.id,
+              provider.accent,
+            )),
+            summaryStat(t('combined.totalRequests'), t('unit.times', { value: formatInteger(dsRequests + localRequests) }), 'requests'),
             summaryStat(t('summary.period'), period, 'period')),
           sorted.length === 0 ? null : h('div', { style: { marginTop: 16 } },
             h('div', { style: Object.assign({}, S.chart, { gap: 3, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t('combined.title') },
               sorted.map((entry) => {
                 const date = entry[0]
                 const ds = entry[1].ds
-                const ulm = entry[1].ulm
-                const total = ds + ulm
+                const total = dayTotal(entry[1])
                 const ratio = max > 0 ? total / max : 0
-                const ulmShare = total > 0 ? (ulm / total) * 100 : 0
-                const tip = [
-                  { label: t('combined.totalTokens'), value: formatInteger(total) },
-                  { label: t('combined.deepseek'), value: formatInteger(ds), color: TOKENS.dsAccent },
-                  {
-                    label: t('chart.dsCost'),
-                    value: entry[1].dsCost === null ? '—' : formatMoney(entry[1].dsCost, viewCurrency),
-                  },
-                  { label: t('combined.uncensored'), value: formatInteger(ulm), color: TOKENS.ulmAccent },
-                ]
+                const segments = []
+                if (ds > 0) segments.push({ key: 'deepseek', value: ds, color: TOKENS.dsAccent })
+                for (const provider of localProviders) {
+                  const value = entry[1].local[provider.id] || 0
+                  if (value > 0) segments.push({ key: provider.id, value, color: provider.accent })
+                }
                 return h('div', {
                   key: date,
                   'aria-label': t('chart.dayHint', { date, tokens: formatInteger(total) }),
-                  onMouseEnter: (event) => showChartTip(event, date, tip),
-                  onMouseMove: (event) => showChartTip(event, date, tip),
-                  onMouseLeave: hideChartTip,
                   style: Object.assign({}, S.chartBar, {
                     height: (ratio * 100) + '%', maxWidth: 36, flex: '1 1 0',
                     display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
                     overflow: 'hidden', background: 'transparent',
                   }),
-                }, [
-                  h('div', { key: 'ulm', style: { height: ulmShare + '%', background: TOKENS.ulmAccent } }),
-                  h('div', { key: 'ds', style: { flex: '1 1 auto', background: 'linear-gradient(180deg, #6B85FF, #4D6BFE)' } }),
-                ])
+                }, segments.map((segment) => h('div', {
+                  key: segment.key,
+                  style: { height: total > 0 ? (segment.value / total) * 100 + '%' : '0%', background: segment.color },
+                })))
               })),
             h('div', { style: S.chartAxis },
               h('span', null, sorted[0][0]),
               h('span', null, sorted[sorted.length - 1][0])),
             h('div', { style: { marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 18px', fontSize: 12, lineHeight: '18px', color: TOKENS.label3 } },
               legendItem(TOKENS.dsAccent, t('combined.deepseek')),
-              legendItem(TOKENS.ulmAccent, t('combined.uncensored')),
+              localProviders.map((provider) => legendItem(provider.accent, t(provider.labelKey))),
               h('span', { style: { color: TOKENS.label3 } }, t('combined.legend')))))
       }
-      /** UncensoredLLM token usage folded from local Session logs. */
-      function renderLocalUsage() {
+
+      /** One usage block per non-DeepSeek provider (local Session logs). */
+      function renderProviderUsageSections() {
         if (localUsage === null || typeof localUsage !== 'object') return null
-        const usageTotals = localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
-        if (usageTotals === null || Number(usageTotals.requests) <= 0) return null
-        const days = Array.isArray(localUsage.byDay) ? localUsage.byDay.slice() : []
-        const models = Array.isArray(localUsage.byModel) ? localUsage.byModel : []
-        const period = typeof localUsage.firstDate === 'string' && typeof localUsage.lastDate === 'string'
-          ? localUsage.firstDate + ' ~ ' + localUsage.lastDate
-          : t('summary.allTime')
-        const hint = t('local.hint') + (typeof localUsage.sessions === 'number' && localUsage.sessions > 0
-          ? ' · ' + t('local.sessions', { count: formatInteger(localUsage.sessions) })
-          : '')
-        const sorted = days.sort((left, right) => left.date < right.date ? -1 : left.date > right.date ? 1 : 0)
-        const max = sorted.reduce((peak, day) => Math.max(peak, Number(day.tokens) || 0), 0)
-        return h(Section, { title: t('provider.uncensored'), hint, accent: 'ulm' },
-          h('div', { style: S.summary, 'data-testid': 'usage-local-summary' },
-            summaryStat(t('summary.tokens'), formatInteger(usageTotals.tokens), 'tokens', TOKENS.ulmAccent),
-            summaryStat(t('column.input'), formatInteger(usageTotals.input), 'input'),
-            summaryStat(t('column.output'), formatInteger(usageTotals.output), 'output'),
-            summaryStat(t('column.cache'), formatInteger(usageTotals.cache), 'cache'),
-            summaryStat(t('summary.requests'), t('unit.times', { value: formatInteger(usageTotals.requests) }), 'requests'),
-            summaryStat(t('summary.period'), period, 'period')),
-          sorted.length === 0 ? null : h('div', { style: { marginTop: 16 } },
-            h('div', { style: Object.assign({}, S.chart, { gap: 4, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t('local.title') },
-              sorted.map((day) => {
-                const tokens = Number(day.tokens) || 0
-                const ratio = max > 0 ? tokens / max : 0
-                const tip = [
-                  { label: t('summary.tokens'), value: formatInteger(tokens), color: TOKENS.ulmAccent },
-                  { label: t('summary.cost'), value: t('chart.costUnavailable') },
-                  { label: t('summary.requests'), value: t('unit.times', { value: formatInteger(day.requests) }) },
-                ]
-                return h('div', {
-                  key: day.date,
-                  'aria-label': t('chart.dayHint', { date: day.date, tokens: formatInteger(tokens) }),
-                  onMouseEnter: (event) => showChartTip(event, day.date, tip),
-                  onMouseMove: (event) => showChartTip(event, day.date, tip),
-                  onMouseLeave: hideChartTip,
-                  style: Object.assign({}, S.chartBar, {
-                    height: (ratio * 100) + '%', maxWidth: 36, flex: '1 1 0',
-                    background: 'linear-gradient(180deg, #F3BF63, #E39A2D)',
-                  }),
-                })
-              })),
-            h('div', { style: S.chartAxis },
-              h('span', null, sorted[0].date),
-              h('span', null, sorted[sorted.length - 1].date))),
-          h('div', { style: Object.assign({}, S.tableWrap, { marginTop: 16 }) },
-            h('table', { style: S.table, 'data-testid': 'usage-local-model-table' },
-              h('thead', null, h('tr', null,
-                h('th', { style: S.th }, t('column.model')),
-                h('th', { style: S.thNum }, t('column.tokens')),
-                h('th', { style: S.thNum }, t('column.input')),
-                h('th', { style: S.thNum }, t('column.output')),
-                h('th', { style: S.thNum }, t('column.cache')),
-                h('th', { style: S.thNum }, t('column.requests')))),
-              h('tbody', null,
-                models.length === 0
-                  ? h('tr', null, h('td', { colSpan: 6, style: S.tdEmpty }, t('table.empty')))
-                  : models.map((row) => h('tr', { key: row.model },
-                    h('td', { style: S.td }, h('div', { style: S.cellMain }, row.model)),
-                    h('td', { style: S.tdNum }, formatInteger(row.tokens)),
-                    h('td', { style: S.tdNum }, formatInteger(row.input)),
-                    h('td', { style: S.tdNum }, formatInteger(row.output)),
-                    h('td', { style: S.tdNum }, formatInteger(row.cache)),
-                    h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
+        const blocks = new Map()
+        if (Array.isArray(localUsage.byProvider)) {
+          for (const block of localUsage.byProvider) blocks.set(block.provider, block)
+        }
+        return PROVIDERS.filter((provider) => provider.id !== 'deepseek').map((provider) => {
+          const block = blocks.get(provider.id) ?? null
+          const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
+            ? balances[provider.id]
+            : null
+          const hints = []
+          if (entry !== null && entry.available !== null && entry.available !== undefined) {
+            hints.push(t('local.balanceHint', {
+              value: provider.id === 'ulm' ? formatUsd(entry.available) : formatMoney2(entry.available, entry.currency || 'CNY'),
+            }))
+          }
+          if (entry !== null && entry.totalSpend !== null && entry.totalSpend !== undefined) {
+            hints.push(t('local.totalSpendHint', { value: formatMoney2(entry.totalSpend, entry.currency || 'CNY') }))
+          }
+          if (entry !== null && entry.source === 'web') hints.push(t('local.webSource'))
+          hints.push(t('local.localSource'))
+          const summary = block === null || block.requests === 0
+            ? h('div', { style: S.sectionHint }, t('local.noData'))
+            : h('div', { style: S.summary },
+              summaryStat(t('summary.tokens'), formatInteger(block.tokens), 'tokens', provider.accent),
+              summaryStat(t('column.input'), formatInteger(block.input), 'input'),
+              summaryStat(t('column.output'), formatInteger(block.output), 'output'),
+              summaryStat(t('column.cache'), formatInteger(block.cache), 'cache'),
+              summaryStat(t('summary.requests'), t('unit.times', { value: formatInteger(block.requests) }), 'requests'))
+          return h(Section, { key: provider.id, title: t(provider.labelKey), hint: hints.join(' · '), accent: provider.id },
+            summary,
+            block === null || block.requests === 0 || !Array.isArray(block.byDay) || block.byDay.length === 0 ? null : h('div', { style: { marginTop: 12 } },
+              h('div', { style: Object.assign({}, S.chart, { gap: 4, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t(provider.labelKey) },
+                block.byDay.map((day) => {
+                  const tokens = Number(day.tokens) || 0
+                  const peak = block.byDay.reduce((value, item) => Math.max(value, Number(item.tokens) || 0), 0)
+                  return h('div', {
+                    key: day.date,
+                    title: t('chart.dayHint', { date: day.date, tokens: formatInteger(tokens) }),
+                    style: Object.assign({}, S.chartBar, {
+                      height: (peak > 0 ? (tokens / peak) * 100 : 0) + '%', maxWidth: 36, flex: '1 1 0',
+                      background: provider.accent,
+                    }),
+                  })
+                })),
+              h('div', { style: S.chartAxis },
+                h('span', null, block.byDay[0].date),
+                h('span', null, block.byDay[block.byDay.length - 1].date))),
+            block === null || block.requests === 0 || !Array.isArray(block.byModel) ? null : h('div', { style: Object.assign({}, S.tableWrap, { marginTop: 12 }) },
+              h('table', { style: S.table },
+                h('thead', null, h('tr', null,
+                  h('th', { style: S.th }, t('column.model')),
+                  h('th', { style: S.thNum }, t('column.tokens')),
+                  h('th', { style: S.thNum }, t('column.input')),
+                  h('th', { style: S.thNum }, t('column.output')),
+                  h('th', { style: S.thNum }, t('column.cache')),
+                  h('th', { style: S.thNum }, t('column.requests')))),
+                h('tbody', null, block.byModel.map((row) => h('tr', { key: row.model },
+                  h('td', { style: S.td }, h('div', { style: S.cellMain }, row.model)),
+                  h('td', { style: S.tdNum }, formatInteger(row.tokens)),
+                  h('td', { style: S.tdNum }, formatInteger(row.input)),
+                  h('td', { style: S.tdNum }, formatInteger(row.output)),
+                  h('td', { style: S.tdNum }, formatInteger(row.cache)),
+                  h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
+        })
       }
+
       function renderCards() {
-        return h('div', { style: S.cards },
-          h(StatCard, {
-            label: t('card.balance'),
-            value: dsBalance === null ? '—' : formatBalance(dsBalance.total, dsBalance.currency || currency),
-            sub: dsBalance === null ? t('card.balanceUnavailable') : t('card.bonus', { amount: formatBalance(dsBalance.bonus, dsBalance.currency || currency) }),
-            accent: 'ds',
-          }),
-          h(StatCard, {
-            label: t('card.ulmBalance'),
-            value: ulm === null || ulm.available === null ? '—' : formatUsd(ulm.available),
-            sub: ulmSub,
-            danger: ulm !== null && ulm.low === true,
-            accent: 'ulm',
-          }))
+        return h('div', { style: S.cards }, PROVIDERS.map((provider) => {
+          const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
+            ? balances[provider.id]
+            : null
+          let value = '—'
+          let sub = t('card.balanceUnavailable')
+          let danger = false
+          if (entry !== null) {
+            danger = entry.low === true
+            if (provider.id === 'deepseek') {
+              value = formatBalance(entry.total, entry.currency || 'CNY')
+              sub = t('card.bonus', { amount: formatBalance(entry.bonus, entry.currency || 'CNY') })
+            } else if (provider.id === 'ulm') {
+              value = entry.available === null || entry.available === undefined ? '—' : formatUsd(entry.available)
+              sub = entry.low === true ? t('card.ulmLow') : t('card.availableBalance')
+            } else {
+              value = entry.available === null || entry.available === undefined ? '—' : formatMoney2(entry.available, entry.currency || 'CNY')
+              if (entry.totalSpend !== null && entry.totalSpend !== undefined) {
+                sub = t('card.totalSpendSub', { value: formatMoney2(entry.totalSpend, entry.currency || 'CNY') })
+              } else if (entry.cash !== null && entry.cash !== undefined) {
+                sub = t('card.cashSub', { value: formatMoney2(entry.cash, entry.currency || 'CNY') })
+              } else {
+                sub = t('card.availableBalance')
+              }
+            }
+          }
+          return h(StatCard, {
+            key: provider.id,
+            label: t(provider.cardLabelKey),
+            value,
+            sub,
+            danger,
+            accent: provider.id,
+          })
+        }))
       }
       function renderFilterBar() {
         const hint = allTime !== null && typeof allTime.firstDate === 'string' && allTime.firstDate !== ''
@@ -1810,7 +1930,7 @@ window.__ModuleLoader__.load({
                 renderKeyTable(),
                 renderModelTable(),
                 renderDailyTable()),
-              renderLocalUsage()))
+              renderProviderUsageSections()))
       }
 
       return h('section', { style: S.page, 'data-testid': TID.root, 'aria-busy': phase === 'loading' || phase === 'syncing' || view.loading },

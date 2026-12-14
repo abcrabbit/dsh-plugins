@@ -71,7 +71,7 @@ const nativeWindows = new Set()
 let warmWindow = null
 
 /** Services required before the routes can be registered. */
-export const inject = ['webServer', 'connection']
+export const inject = ['webServer']
 
 /**
  * Register the pop-out routes for as long as this plugin is mounted.
@@ -494,13 +494,41 @@ function nativeWindowEnv(url, title, warm = false) {
   return env
 }
 
-/** The authenticated application base URL (with its launch token). */
+/**
+ * The authenticated application base URL (with its launch token).
+ *
+ * `connection.authenticatedUrl()` was removed in DSH 0.2.2-rc.2: the Token
+ * provider now contributes the signed launch URL through the synchronous
+ * `webserver/entry-url` event (see `@deepseek-ai/dsh-client-remote-connection`,
+ * which captures an owner login URL the same way). A fresh native window has
+ * its own cookie jar, so it must enter through that launch URL once; the root
+ * exchange then issues its browser Cookie and redirects to the app root while
+ * keeping our payload fragment.
+ * @param ctx - Host plugin context.
+ * @returns the launch URL carrying the process Token.
+ */
 function mintAuthenticatedBase(ctx) {
   const webServer = ctx.webServer
-  if (typeof webServer.port !== 'number' || typeof webServer.protocol !== 'string') {
-    throw new Error('the Web server is unavailable')
+  const base = `${webServer.getOrigin()}/`
+  const entries = []
+  ctx.emit(webServer, 'webserver/entry-url', base, entries)
+  const root = new URL(base)
+  const entry = entries.find((candidate) => {
+    let url
+    try {
+      url = new URL(candidate.url)
+    } catch {
+      return false
+    }
+    return url.origin === root.origin
+      && url.pathname === root.pathname
+      && url.searchParams.getAll('token').length === 1
+      && Boolean(url.searchParams.get('token'))
+  })
+  if (entry === undefined) {
+    throw new Error('the Web server published no Token login URL')
   }
-  return ctx.connection.authenticatedUrl(`${webServer.protocol}//127.0.0.1:${webServer.port}/`)
+  return entry.url
 }
 
 /**

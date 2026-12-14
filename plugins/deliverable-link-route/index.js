@@ -40,7 +40,7 @@ const RESOLVE_TIMEOUT_MS = 15000
 const POWERSHELL_FLAGS = ['-NoProfile', '-NonInteractive', '-STA', '-Command']
 
 /** Services the Host half needs before it can register the route. */
-export const inject = ['webServer', 'connection', 'fs', 'sessionController']
+export const inject = ['webServer', 'fs', 'desktopFiles']
 
 /**
  * Register the link route for as long as this plugin is mounted.
@@ -48,12 +48,11 @@ export const inject = ['webServer', 'connection', 'fs', 'sessionController']
  */
 export function apply(ctx) {
   const webServer = ctx.webServer
-  const connection = ctx.connection
   ctx.effect(
     () => webServer.register({
       kind: 'exact',
       path: ROUTE_PATH,
-      handler: (request, response) => handleRequest(ctx, connection, request, response),
+      handler: (request, response) => handleRequest(ctx, request, response),
     }),
     'deliverable-link-route: link route',
   )
@@ -62,21 +61,13 @@ export function apply(ctx) {
 /**
  * Answer one conversation-file-link action.
  * @param ctx - Host plugin Context.
- * @param connection - Host Connection service (route trust + browser auth).
  * @param request - Incoming HTTP request.
  * @param response - Incoming HTTP response.
  */
-async function handleRequest(ctx, connection, request, response) {
+async function handleRequest(ctx, request, response) {
   try {
-    const rejection = connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, {
-        ok: false,
-        code: 'unauthorized',
-        message: 'request is not an authenticated browser request',
-      })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (request.method !== 'POST') {
       sendJson(response, 405, { ok: false, code: 'method-not-allowed', message: 'only POST is accepted' })
       return
@@ -109,8 +100,10 @@ async function handleRequest(ctx, connection, request, response) {
       }
       const signal = resolveSignal()
       try {
-        if (link.action === 'reveal') await ctx.sessionController.openWorkspacePath({ path: hostPath, action: 'reveal' }, signal)
-        else await ctx.sessionController.openWorkspacePath({ path: hostPath }, signal)
+        // Native desktop file actions moved from `sessionController` to the
+        // `desktopFiles` service in DSH 0.2.3-alpha.3 (desktop-files-remote).
+        if (link.action === 'reveal') await ctx.desktopFiles.open({ path: hostPath, action: 'reveal' }, signal)
+        else await ctx.desktopFiles.open({ path: hostPath }, signal)
       } catch (error) {
         warnFail(ctx, link.action === 'reveal' ? 'reveal failed' : 'open failed')
         sendJson(response, 500, {
@@ -164,7 +157,8 @@ async function handleRequest(ctx, connection, request, response) {
  */
 function desktopAvailable(ctx) {
   try {
-    const desktop = ctx.sessionController.workspaceDesktop()
+    // `workspaceDesktop()` became `desktopFiles.hostDesktop()` in DSH 0.2.3-alpha.3.
+    const desktop = ctx.desktopFiles.hostDesktop()
     return desktop !== null && typeof desktop === 'object' && desktop.available === true
   } catch (error) {
     return false

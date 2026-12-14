@@ -45,7 +45,7 @@ import { join } from 'node:path'
 import { inflateRawSync, zstdDecompressSync } from 'node:zlib'
 
 /** Services required before the routes can be registered. */
-export const inject = ['webServer', 'connection', 'deepseekAccount', 'credentials']
+export const inject = ['webServer', 'deepseekAccount', 'credentials']
 
 const ROUTE_STATUS = '/deepseek-usage/v1/status'
 const ROUTE_OVERVIEW = '/deepseek-usage/v1/overview'
@@ -74,7 +74,7 @@ const USER_AGENT = 'DeepSeek-Harness/usage-panel'
 /** Fallback currency when the export does not name one. */
 const CURRENCY_FALLBACK = 'CNY'
 /** Version string sent to the account service with client metadata. */
-const ACCOUNT_CLIENT_VERSION = '0.2.2-rc.1'
+const ACCOUNT_CLIENT_VERSION = '0.3.0-rc.1'
 /** UncensoredLLM relay configured in this profile (OpenAI-compatible). */
 const ULM_CREDENTIAL_REF = 'UNCENSOREDLLM_API_KEY'
 const ULM_SUBSCRIPTION_URL = 'https://api.uncensoredllm.ai/v1/dashboard/billing/subscription'
@@ -88,6 +88,14 @@ const ULM_LOW_BALANCE_USD = 2
 const ULM_PROVIDER = 'uncensoredllm'
 /** Session logs rescanned at most this often while the panel stays open. */
 const SESSION_SCAN_TTL_MS = 10 * 60 * 1000
+/** Credential ref candidates for the other prepaid providers. */
+const PROVIDER_CREDENTIALS = {
+  glm: ['GLM_API_KEY', 'ZHIPU_API_KEY', 'BIGMODEL_API_KEY'],
+  minimax: ['MINIMAX_CN_API_KEY', 'MINIMAX_API_KEY'],
+  kimi: ['KIMI_API_KEY', 'MOONSHOT_API_KEY'],
+}
+/** Agent-refreshed web snapshots (balances/usages scraped from platform consoles). */
+const WEB_CACHE_PATH = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'deepseek-usage-web', 'providers.json')
 /** Amount CSV types that count as token usage. */
 const TOKEN_TYPES = new Set(['output_tokens', 'input_tokens', 'input_cache_hit_tokens', 'input_cache_miss_tokens'])
 /** Stable error codes mirrored by the client's localized copy. */
@@ -162,11 +170,8 @@ export function apply(ctx) {
 /** One JSON request/response wrapper shared by the three routes. */
 async function handleJson(ctx, request, response, run) {
   try {
-    const rejection = ctx.connection.requestRejection({ headers: request.headers })
-    if (rejection !== undefined) {
-      sendJson(response, rejection, { ok: false, code: 'unauthorized', message: 'request is not an authenticated browser request' })
-      return
-    }
+    // The Web server's required-auth fence (default since DSH 0.2.2-rc.2)
+    // admits only authenticated browsers before this handler runs.
     if (request.method !== 'GET' && request.method !== 'POST') {
       sendJson(response, 405, { ok: false, code: 'method_not_allowed', message: 'only GET and POST are accepted' })
       return
@@ -208,6 +213,10 @@ function createUsageStore(ctx) {
   let ulmCache = null
   /** @type {null | Promise<object>} */
   let ulmPending = null
+  /** @type {Map<string, {at: number, value: object|null, error: {code: string}|null}>} */
+  const providerBalances = new Map()
+  /** @type {Map<string, Promise<object>>} */
+  const providerPending = new Map()
   /** Session-log based UncensoredLLM usage (independent of the DeepSeek bill). */
   const localUsage = createLocalUsageStore()
 
@@ -219,18 +228,28 @@ function createUsageStore(ctx) {
     refreshBalances,
   }
 
-  /** GET /status: account identity, both provider balances, dataset bounds and sync state. */
+  /** GET /status: account identity, provider balances, dataset bounds and sync state. */
   async function status(request) {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
     // The sidebar entry only needs the balances; `light=1` skips the month sync
     // so opening the app never waits for the whole usage history.
     const light = url.searchParams.get('light') === '1'
     const ulm = await readUlmBalance(false)
+    const providers = await readAllProviderBalances(false)
+    const web = readWebCache()
+    const extraBalances = {
+      ulm: ulmSummary(ulm),
+      glm: providers.glm,
+      minimax: providers.minimax,
+      kimi: providers.kimi,
+    }
+    const webCacheAt = web !== null && typeof web.updatedAt === 'number' ? web.updatedAt : null
     const session = await readSession()
     if (session === null) {
       return {
         ok: true, signedIn: false, account: null, balance: null,
-        balances: { deepseek: null, ulm: ulmSummary(ulm) },
+        balances: Object.assign({ deepseek: null }, extraBalances),
+        webCacheAt,
         keys: [], models: [], firstDate: null, lastDate: null, lastSync: null, syncing: false,
         error: { code: 'signed_out' },
       }
@@ -255,12 +274,12 @@ function createUsageStore(ctx) {
       signedIn: true,
       account: account.account,
       balance: account.balance,
-      balances: {
+      balances: Object.assign({
         deepseek: account.balance === null
           ? null
           : Object.assign({}, account.balance, { updatedAt: accountCache === null ? null : accountCache.at }),
-        ulm: ulmSummary(ulm),
-      },
+      }, extraBalances),
+      webCacheAt,
       keys: dataset === null ? [] : dataset.keys,
       models: dataset === null ? [] : dataset.models,
       firstDate: dataset === null ? null : dataset.firstDate,
@@ -329,6 +348,8 @@ function createUsageStore(ctx) {
     accountCache = null
     localUsage.invalidate()
     const ulm = await readUlmBalance(true)
+    const providers = await readAllProviderBalances(true)
+    const web = readWebCache()
     return {
       ok: true,
       lastSync: lastSync === null ? null : lastSync.at,
@@ -336,7 +357,15 @@ function createUsageStore(ctx) {
       models: dataset === null ? [] : dataset.models,
       firstDate: dataset === null ? null : dataset.firstDate,
       lastDate: dataset === null ? null : dataset.lastDate,
-      balances: { deepseek: null, ulm: ulmSummary(ulm) },
+      balances: Object.assign({
+        deepseek: null,
+        ulm: ulmSummary(ulm),
+      }, {
+        glm: providers.glm,
+        minimax: providers.minimax,
+        kimi: providers.kimi,
+      }),
+      webCacheAt: web !== null && typeof web.updatedAt === 'number' ? web.updatedAt : null,
     }
   }
 
@@ -443,11 +472,171 @@ function createUsageStore(ctx) {
     return ulmPending
   }
 
+  /** Resolve the first configured credential ref from a candidate list. */
+  async function resolveProviderKey(refs) {
+    for (const ref of refs) {
+      try {
+        const resolved = await ctx.credentials.resolve(ref)
+        if (resolved === undefined || resolved === null) continue
+        const value = typeof resolved === 'string' ? resolved : resolved.value
+        if (typeof value === 'string' && value !== '') return value
+      } catch (error) {
+        void error
+      }
+    }
+    return null
+  }
+
+  /** Read one provider balance with a two-hour cache, keeping the last good value. */
+  async function readProviderBalance(id, force) {
+    const cached = providerBalances.get(id)
+    if (force !== true && cached !== undefined && Date.now() - cached.at < BALANCE_TTL_MS) return cached
+    const pending = providerPending.get(id)
+    if (pending !== undefined) return pending
+    const promise = (async () => {
+      let value = null
+      let error = null
+      try {
+        if (id === 'glm') value = await readGlmBalance()
+        else if (id === 'minimax') value = await readMinimaxBalance()
+        else value = await readKimiBalance()
+      } catch (caught) {
+        if (caught instanceof UsageError) {
+          error = { code: caught.code }
+        } else if (caught && (caught.name === 'TimeoutError' || caught.name === 'AbortError')) {
+          error = { code: 'provider_timeout' }
+        } else {
+          error = { code: 'provider_network' }
+        }
+        console.error('[deepseek-usage] provider balance read failed:', id, (caught && caught.message) || caught)
+      }
+      if (value === null && error === null) error = { code: 'provider_unavailable' }
+      const previous = providerBalances.get(id)
+      const record = {
+        at: Date.now(),
+        value: value === null && previous !== undefined ? previous.value : value,
+        error: error === null ? null : error,
+      }
+      providerBalances.set(id, record)
+      return record
+    })().finally(() => { providerPending.delete(id) })
+    providerPending.set(id, promise)
+    return promise
+  }
+
+  /** GLM (BigModel) prepaid balance, authenticated with the raw API key. */
+  async function readGlmBalance() {
+    const key = await resolveProviderKey(PROVIDER_CREDENTIALS.glm)
+    if (key === null) throw new UsageError('provider_missing_key')
+    const response = await fetch('https://open.bigmodel.cn/api/biz/account/query-customer-account-report', {
+      headers: { authorization: key, accept: 'application/json' },
+      signal: AbortSignal.timeout(ULM_TIMEOUT_MS),
+    })
+    const text = await response.text()
+    let parsed = null
+    try { parsed = JSON.parse(text) } catch { parsed = null }
+    if (parsed === null || parsed.code !== 200 || parsed.data === null || typeof parsed.data !== 'object') {
+      throw new UsageError('provider_http', `status ${response.status}`)
+    }
+    const data = parsed.data
+    return {
+      currency: 'CNY',
+      available: roundMoney(data.availableBalance),
+      totalSpend: roundMoney(data.totalSpendAmount),
+      recharge: roundMoney(data.rechargeAmount),
+      gift: roundMoney(data.giveAmount),
+      source: 'api',
+    }
+  }
+
+  /** MiniMax (China) prepaid balance. */
+  async function readMinimaxBalance() {
+    const key = await resolveProviderKey(PROVIDER_CREDENTIALS.minimax)
+    if (key === null) throw new UsageError('provider_missing_key')
+    const response = await fetch('https://api.minimax.cn/account/query_balance', {
+      headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(ULM_TIMEOUT_MS),
+    })
+    const text = await response.text()
+    let parsed = null
+    try { parsed = JSON.parse(text) } catch { parsed = null }
+    if (parsed === null || (parsed.base_resp !== undefined && parsed.base_resp.status_code !== 0)) {
+      throw new UsageError('provider_http', `status ${response.status}`)
+    }
+    const available = Number(parsed.available_amount)
+    if (!Number.isFinite(available)) throw new UsageError('provider_http', 'available_amount missing')
+    return {
+      currency: 'CNY',
+      available: roundMoney(available),
+      cash: Number.isFinite(Number(parsed.cash_balance)) ? roundMoney(parsed.cash_balance) : null,
+      voucher: Number.isFinite(Number(parsed.voucher_balance)) ? roundMoney(parsed.voucher_balance) : null,
+      source: 'api',
+    }
+  }
+
+  /** Kimi (Moonshot) balance: API key when available, else the agent web snapshot. */
+  async function readKimiBalance() {
+    const key = await resolveProviderKey(PROVIDER_CREDENTIALS.kimi)
+    if (key !== null) {
+      const response = await fetch('https://api.moonshot.cn/v1/users/me/balance', {
+        headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
+        signal: AbortSignal.timeout(ULM_TIMEOUT_MS),
+      })
+      const text = await response.text()
+      let parsed = null
+      try { parsed = JSON.parse(text) } catch { parsed = null }
+      const data = parsed !== null && parsed.data !== undefined && parsed.data !== null ? parsed.data : parsed
+      const available = data !== null && typeof data === 'object' ? Number(data.available_balance) : NaN
+      if (!Number.isFinite(available)) throw new UsageError('provider_http', 'available_balance missing')
+      // Keep the spend figures the web snapshot carries, when present.
+      const web = readWebCache()
+      const cached = web !== null && web.providers !== undefined && web.providers !== null ? web.providers.kimi : null
+      return {
+        currency: 'CNY',
+        available: roundMoney(available),
+        totalSpend: cached !== null && cached !== undefined && Number.isFinite(Number(cached.totalSpend)) ? roundMoney(cached.totalSpend) : null,
+        todaySpend: cached !== null && cached !== undefined && Number.isFinite(Number(cached.todaySpend)) ? roundMoney(cached.todaySpend) : null,
+        monthSpend: cached !== null && cached !== undefined && Number.isFinite(Number(cached.monthSpend)) ? roundMoney(cached.monthSpend) : null,
+        source: 'api',
+      }
+    }
+    const web = readWebCache()
+    const entry = web !== null && web.providers !== undefined && web.providers !== null ? web.providers.kimi : null
+    if (entry === null || entry === undefined) throw new UsageError('provider_missing_key')
+    return {
+      currency: entry.currency === 'USD' ? 'USD' : 'CNY',
+      available: Number.isFinite(Number(entry.available)) ? roundMoney(entry.available) : null,
+      totalSpend: Number.isFinite(Number(entry.totalSpend)) ? roundMoney(entry.totalSpend) : null,
+      todaySpend: Number.isFinite(Number(entry.todaySpend)) ? roundMoney(entry.todaySpend) : null,
+      monthSpend: Number.isFinite(Number(entry.monthSpend)) ? roundMoney(entry.monthSpend) : null,
+      tokens: Number.isFinite(Number(entry.tokens)) ? Number(entry.tokens) : null,
+      calls: Number.isFinite(Number(entry.calls)) ? Number(entry.calls) : null,
+      source: 'web',
+      updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : null,
+    }
+  }
+
+  /** Force a refresh of every provider balance and return the summary payload. */
+  async function readAllProviderBalances(force) {
+    const [glm, minimax, kimi] = await Promise.all([
+      readProviderBalance('glm', force),
+      readProviderBalance('minimax', force),
+      readProviderBalance('kimi', force),
+    ])
+    return {
+      deepseek: null,
+      ulm: ulmSummary(ulmCache),
+      glm: providerBalanceSummary(glm),
+      minimax: providerBalanceSummary(minimax),
+      kimi: providerBalanceSummary(kimi),
+    }
+  }
+
   /** Refresh both provider balances; the two-hour scheduler calls this. */
   async function refreshBalances() {
     accountCache = null
-    const ulm = await readUlmBalance(true)
-    return { deepseek: null, ulm: ulmSummary(ulm) }
+    await readUlmBalance(true)
+    return readAllProviderBalances(true)
   }
 
   /** Fetch every month that is missing or still incomplete, then rebuild the dataset. */
@@ -580,9 +769,10 @@ function decodeSessionLog(buffer) {
 }
 
 /**
- * Fold one decoded Session log into per-day/per-model UncensoredLLM rows.
- * Every model reply stores the provider, model and token usage in its
- * `assistant/message` event; only that relay's rows are kept.
+ * Fold one decoded Session log into per-day/provider/model token rows. Every
+ * model reply stores the provider, model and token usage in its
+ * `assistant/message` event; DeepSeek's own usage comes from the platform bill,
+ * so its local rows are skipped to avoid double counting.
  */
 function extractLocalUsageRows(text) {
   const rows = new Map()
@@ -595,15 +785,17 @@ function extractLocalUsageRows(text) {
     if (data === null || typeof data !== 'object') continue
     const message = data.message
     const source = message !== null && typeof message === 'object' ? message.source : null
-    if (source === null || typeof source !== 'object' || source.provider !== ULM_PROVIDER) continue
+    if (source === null || typeof source !== 'object') continue
+    const provider = normalizeProviderId(source.provider)
+    if (provider === 'deepseek' || provider === 'unknown') continue
     const usage = data.usage
     if (usage === null || typeof usage !== 'object' || typeof event.time !== 'number') continue
     const model = typeof source.model === 'string' && source.model !== '' ? source.model : 'unknown'
     const date = new Date(event.time).toISOString().slice(0, 10)
-    const key = date + '\u0000' + model
+    const key = date + '\u0000' + provider + '\u0000' + model
     let row = rows.get(key)
     if (row === undefined) {
-      row = { date, model, tokens: 0, input: 0, output: 0, cache: 0, requests: 0 }
+      row = { date, provider, model, tokens: 0, input: 0, output: 0, cache: 0, requests: 0 }
       rows.set(key, row)
     }
     row.tokens += Math.max(0, Number(usage.totalTokens) || 0)
@@ -740,6 +932,7 @@ function summarizeLocalUsage(data, query) {
   const totals = { tokens: 0, input: 0, output: 0, cache: 0, requests: 0 }
   const byDay = new Map()
   const byModel = new Map()
+  const byProvider = new Map()
   let firstDate = null
   let lastDate = null
   for (const row of data.rows) {
@@ -773,18 +966,98 @@ function summarizeLocalUsage(data, query) {
       entry.cache += row.cache
       entry.requests += row.requests
     }
+    const provider = row.provider === undefined ? 'unknown' : row.provider
+    let block = byProvider.get(provider)
+    if (block === undefined) {
+      block = {
+        provider,
+        tokens: 0, input: 0, output: 0, cache: 0, requests: 0,
+        byDay: new Map(),
+        byModel: new Map(),
+      }
+      byProvider.set(provider, block)
+    }
+    block.tokens += row.tokens
+    block.input += row.input
+    block.output += row.output
+    block.cache += row.cache
+    block.requests += row.requests
+    const blockDay = block.byDay.get(row.date)
+    if (blockDay === undefined) block.byDay.set(row.date, { date: row.date, tokens: row.tokens, requests: row.requests })
+    else {
+      blockDay.tokens += row.tokens
+      blockDay.requests += row.requests
+    }
+    const blockModel = block.byModel.get(row.model)
+    if (blockModel === undefined) {
+      block.byModel.set(row.model, {
+        model: row.model, tokens: row.tokens, input: row.input,
+        output: row.output, cache: row.cache, requests: row.requests,
+      })
+    } else {
+      blockModel.tokens += row.tokens
+      blockModel.input += row.input
+      blockModel.output += row.output
+      blockModel.cache += row.cache
+      blockModel.requests += row.requests
+    }
   }
   return {
-    provider: ULM_PROVIDER,
+    provider: 'all',
     source: 'session-log',
     firstDate,
     lastDate,
     totals,
     byDay: [...byDay.values()].sort((left, right) => (left.date < right.date ? -1 : 1)),
     byModel: [...byModel.values()].sort((left, right) => right.tokens - left.tokens),
+    byProvider: [...byProvider.values()].map((block) => ({
+      provider: block.provider,
+      tokens: block.tokens,
+      input: block.input,
+      output: block.output,
+      cache: block.cache,
+      requests: block.requests,
+      byDay: [...block.byDay.values()].sort((left, right) => (left.date < right.date ? -1 : 1)),
+      byModel: [...block.byModel.values()].sort((left, right) => right.tokens - left.tokens),
+    })),
     scannedAt: data.at,
     sessions: data.sessions,
   }
+}
+
+/** Map a raw LLM provider id to this panel's provider key. */
+function normalizeProviderId(raw) {
+  const value = String(raw === undefined || raw === null ? '' : raw).toLowerCase()
+  if (value === ULM_PROVIDER) return 'ulm'
+  if (value.indexOf('minimax') !== -1) return 'minimax'
+  if (value.indexOf('glm') !== -1 || value.indexOf('zhipu') !== -1 || value.indexOf('bigmodel') !== -1) return 'glm'
+  if (value.indexOf('kimi') !== -1 || value.indexOf('moonshot') !== -1) return 'kimi'
+  if (value.indexOf('deepseek') !== -1) return 'deepseek'
+  return value === '' ? 'unknown' : value
+}
+
+/** Read the agent-refreshed web snapshot file, or null when absent/invalid. */
+function readWebCache() {
+  try {
+    const parsed = JSON.parse(readFileSync(WEB_CACHE_PATH, 'utf8'))
+    if (parsed !== null && typeof parsed === 'object') return parsed
+  } catch (error) {
+    void error
+  }
+  return null
+}
+
+/** Client-facing summary of one cached provider balance read. */
+function providerBalanceSummary(cache) {
+  if (cache === null || cache === undefined) {
+    return { ok: false, available: null, error: { code: 'provider_pending' } }
+  }
+  const value = cache.value
+  return Object.assign(
+    { ok: value !== null },
+    value === null || value === undefined ? {} : value,
+    { updatedAt: cache.at, error: cache.error === null ? null : cache.error },
+  )
 }
 
 /** Parse and validate the overview query string. */
