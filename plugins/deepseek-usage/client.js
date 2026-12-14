@@ -217,6 +217,15 @@ window.__ModuleLoader__.load({
       "combined.other": "本机其他模型",
       "combined.unknown": "GLM / Kimi 平台不提供 Token/调用明细；本机无直连记录时显示 —，不计入合计。",
       "combined.cell": "{tokens} Token · {calls} 次",
+      "combined.colName": "平台 / 模型",
+      "combined.colSource": "数据来源",
+      "combined.total": "合计",
+      "combined.totalHint": "有数据源的行合计",
+      "combined.source.bill": "平台账单",
+      "combined.source.local": "本机会话",
+      "combined.source.unavailable": "平台不提供，本机无记录",
+      "combined.unknownShort": "GLM / Kimi 平台不提供 Token/调用明细",
+      "combined.dayEmpty": "当日无调用记录",
       "data.rulesNote": "无数据源的项显示「—」且不计入合计；GLM 模型经 UncensoredLLM 中转时计入 UncensoredLLM；MiniMax 平台仅提供区间账单，不提供账户累计值。"
     }
     const EN = {
@@ -351,6 +360,15 @@ window.__ModuleLoader__.load({
       "combined.other": "Other local models",
       "combined.unknown": "GLM / Kimi provide no token/call details; without local direct calls they show — and are excluded from totals.",
       "combined.cell": "{tokens} tokens · {calls} calls",
+      "combined.colName": "Provider / model",
+      "combined.colSource": "Source",
+      "combined.total": "Total",
+      "combined.totalHint": "Rows with data",
+      "combined.source.bill": "Platform bill",
+      "combined.source.local": "Local Sessions",
+      "combined.source.unavailable": "Not provided; no local records",
+      "combined.unknownShort": "GLM / Kimi provide no token/call details",
+      "combined.dayEmpty": "No usage on this day",
       "data.rulesNote": "Missing sources show — and are excluded from totals; GLM models routed through UncensoredLLM count under UncensoredLLM; the MiniMax console only offers range bills, not an account lifetime total."
     }
 
@@ -692,16 +710,19 @@ window.__ModuleLoader__.load({
       chartAxis: { display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 6, fontSize: 12, lineHeight: '18px', color: TOKENS.label3 },
       chartTip: {
         position: 'fixed', zIndex: 9999, pointerEvents: 'none', boxSizing: 'border-box',
-        minWidth: 178, maxWidth: 280, padding: '9px 11px', borderRadius: 'var(--dsw-radius-md)',
+        width: 340, maxWidth: 'calc(100vw - 16px)', maxHeight: 'calc(100vh - 16px)', overflow: 'hidden',
+        padding: '9px 11px', borderRadius: 'var(--dsw-radius-md)',
         border: '0.5px solid ' + TOKENS.stroke, background: TOKENS.surface,
         boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)',
         fontSize: 12, lineHeight: '19px', color: TOKENS.label,
       },
       chartTipTitle: { marginBottom: 4, fontWeight: 600, color: TOKENS.label },
-      chartTipRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-      chartTipLabel: { display: 'inline-flex', alignItems: 'center', gap: 6, color: TOKENS.label2 },
-      chartTipValue: { fontVariantNumeric: 'tabular-nums', color: TOKENS.label, fontWeight: 500 },
-      chartTipDot: { width: 8, height: 8, borderRadius: '50%', flex: 'none' },
+      chartTipRow: { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+      chartTipLabel: { display: 'inline-flex', alignItems: 'flex-start', gap: 6, color: TOKENS.label2, minWidth: 0, overflowWrap: 'anywhere' },
+      chartTipValue: { fontVariantNumeric: 'tabular-nums', color: TOKENS.label, fontWeight: 500, whiteSpace: 'nowrap', flex: 'none' },
+      chartTipDot: { width: 8, height: 8, borderRadius: '50%', flex: 'none', marginTop: 5 },
+      chartTipSection: { marginTop: 6, paddingTop: 6, borderTop: '0.5px solid ' + TOKENS.stroke, fontWeight: 600 },
+      chartTipNote: { marginTop: 6, paddingTop: 6, borderTop: '0.5px solid ' + TOKENS.stroke, color: TOKENS.label3 },
       chartEmpty: {
         boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 140,
         border: '0.5px dashed ' + TOKENS.stroke, borderRadius: 'var(--dsw-radius-md)', fontSize: 13, lineHeight: '20px', color: TOKENS.label3,
@@ -1457,8 +1478,8 @@ window.__ModuleLoader__.load({
       const hideChartTip = () => setChartTip(null)
       function showChartTip(event, title, rows) {
         if (typeof window === 'undefined') return
-        const width = 260
-        const height = 30 + rows.length * 19
+        const width = 340
+        const height = Math.min(40 + rows.length * 20, window.innerHeight - 16)
         const left = Math.max(8, Math.min(event.clientX + 14, window.innerWidth - width - 8))
         const top = Math.max(8, Math.min(event.clientY + 14, window.innerHeight - height - 8))
         setChartTip({ left, top, title, rows })
@@ -1467,20 +1488,33 @@ window.__ModuleLoader__.load({
         if (chartTip === null) return null
         return h('div', { style: Object.assign({}, S.chartTip, { left: chartTip.left, top: chartTip.top }), role: 'tooltip' },
           h('div', { style: S.chartTipTitle }, chartTip.title),
-          chartTip.rows.map((row, index) => h('div', { key: index, style: S.chartTipRow },
-            h('span', { style: S.chartTipLabel },
-              row.color === undefined ? null : h('span', { style: Object.assign({}, S.chartTipDot, { background: row.color }) }),
-              row.label),
-            h('span', { style: S.chartTipValue }, row.value))))
+          chartTip.rows.map((row, index) => {
+            if (row.note !== undefined) return h('div', { key: index, style: S.chartTipNote }, row.note)
+            return h('div', { key: index, style: Object.assign({}, S.chartTipRow, row.section === true ? S.chartTipSection : null) },
+              h('span', { style: Object.assign({}, S.chartTipLabel, row.indent === true ? { paddingLeft: 14 } : null) },
+                row.color === undefined ? null : h('span', { style: Object.assign({}, S.chartTipDot, { background: row.color }) }),
+                row.label),
+              row.value === undefined ? null : h('span', { style: S.chartTipValue }, row.value))
+          }))
       }
-      /** Rows for one DS day: tokens, spend and requests. */
+      /** One model-detail row for a per-day tooltip. */
+      function modelTipRow(model) {
+        return {
+          label: model.model,
+          value: t('combined.cell', { tokens: formatInteger(model.tokens), calls: formatInteger(model.requests) }),
+          indent: true,
+        }
+      }
+      /** Rows for one DS day: tokens, spend, requests, then per-model detail. */
       function dsDayTipRows(day) {
         const cost = Number(day.cost)
-        return [
+        const rows = [
           { label: t('summary.tokens'), value: formatInteger(day.tokens), color: TOKENS.dsAccent },
           { label: t('summary.cost'), value: Number.isFinite(cost) ? formatMoney(cost, viewCurrency) : '—' },
           { label: t('summary.requests'), value: t('unit.times', { value: formatInteger(day.requests) }) },
         ]
+        for (const model of Array.isArray(day.models) ? day.models : []) rows.push(modelTipRow(model))
+        return rows
       }
       const balance = status !== null && status.balance !== null && typeof status.balance === 'object' ? status.balance : null
       const balances = status !== null && status.balances !== null && typeof status.balances === 'object' ? status.balances : null
@@ -1665,7 +1699,7 @@ window.__ModuleLoader__.load({
                     h('td', { style: S.tdNum }, formatMoney(row.cost, viewCurrency)),
                     h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
       }
-      /** Combined token + call totals: DeepSeek, the four platform providers, and other local models. */
+      /** Combined provider table plus a stacked daily chart with per-model hover details. */
       function renderCombinedOverview() {
         const dsTotals = viewData !== null && viewData.totals !== null && typeof viewData.totals === 'object' ? viewData.totals : null
         const localTotals = localUsage !== null && localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
@@ -1694,9 +1728,6 @@ window.__ModuleLoader__.load({
           }
           return { known: false, tokens: null, requests: null }
         }
-        const cell = (metric) => (metric.known
-          ? t('combined.cell', { tokens: formatInteger(metric.tokens), calls: formatInteger(metric.requests) })
-          : '—')
         const unknownProviders = localProviders.filter((provider) => !metricOf(provider).known)
         const dsMetric = { known: dsTokens !== null, tokens: dsTokens, requests: dsRequests }
         let totalTokens = dsTokens === null ? 0 : dsTokens
@@ -1709,6 +1740,40 @@ window.__ModuleLoader__.load({
         const period = viewData !== null && typeof viewData.from === 'string' && typeof viewData.to === 'string'
           ? viewData.from + ' ~ ' + viewData.to
           : t('summary.allTime')
+        // Per-day lookups used by both the stacked bars and the hover card.
+        const dsDayMap = new Map()
+        if (viewData !== null && Array.isArray(viewData.byDay)) {
+          for (const day of viewData.byDay) dsDayMap.set(day.date, day)
+        }
+        const localDayMaps = new Map()
+        for (const provider of localProviders) {
+          const block = blocks.get(provider.id)
+          if (block === undefined || !Array.isArray(block.byDay)) continue
+          const map = new Map()
+          for (const day of block.byDay) map.set(day.date, day)
+          localDayMaps.set(provider.id, map)
+        }
+        const otherDayMap = new Map()
+        for (const block of otherBlocks) {
+          for (const day of Array.isArray(block.byDay) ? block.byDay : []) {
+            let entry = otherDayMap.get(day.date)
+            if (entry === undefined) {
+              entry = { tokens: 0, requests: 0, models: new Map() }
+              otherDayMap.set(day.date, entry)
+            }
+            entry.tokens += Number(day.tokens) || 0
+            entry.requests += Number(day.requests) || 0
+            for (const model of Array.isArray(day.models) ? day.models : []) {
+              let row = entry.models.get(model.model)
+              if (row === undefined) {
+                row = { model: model.model, tokens: 0, requests: 0 }
+                entry.models.set(model.model, row)
+              }
+              row.tokens += Number(model.tokens) || 0
+              row.requests += Number(model.requests) || 0
+            }
+          }
+        }
         const days = new Map()
         const dayOf = (date) => {
           let entry = days.get(date)
@@ -1718,21 +1783,13 @@ window.__ModuleLoader__.load({
           }
           return entry
         }
-        if (viewData !== null && Array.isArray(viewData.byDay)) {
-          for (const day of viewData.byDay) dayOf(day.date).ds = Number(day.tokens) || 0
-        }
+        for (const day of dsDayMap.values()) dayOf(day.date).ds = Number(day.tokens) || 0
         for (const provider of localProviders) {
-          const block = blocks.get(provider.id)
-          if (block === undefined || !Array.isArray(block.byDay)) continue
-          for (const day of block.byDay) {
-            const entry = dayOf(day.date)
-            entry.local[provider.id] = (entry.local[provider.id] || 0) + (Number(day.tokens) || 0)
-          }
+          const map = localDayMaps.get(provider.id)
+          if (map === undefined) continue
+          for (const day of map.values()) dayOf(day.date).local[provider.id] = Number(day.tokens) || 0
         }
-        for (const block of otherBlocks) {
-          if (!Array.isArray(block.byDay)) continue
-          for (const day of block.byDay) dayOf(day.date).other += Number(day.tokens) || 0
-        }
+        for (const [date, entry] of otherDayMap) dayOf(date).other = entry.tokens
         const sorted = [...days.entries()].sort((left, right) => (left[0] < right[0] ? -1 : 1))
         const dayTotal = (entry) => {
           let total = entry.ds + entry.other
@@ -1740,32 +1797,114 @@ window.__ModuleLoader__.load({
           return total
         }
         const max = sorted.reduce((peak, entry) => Math.max(peak, dayTotal(entry[1])), 0)
+        /** Tooltip rows for one day: totals, then each provider with its per-model detail. */
+        const dayTip = (date) => {
+          const rows = []
+          let tokens = 0
+          let requests = 0
+          const sections = []
+          const dsDay = dsDayMap.get(date)
+          const dayDsTokens = dsDay === undefined ? 0 : Number(dsDay.tokens) || 0
+          const dayDsRequests = dsDay === undefined ? 0 : Number(dsDay.requests) || 0
+          if (dayDsTokens > 0 || dayDsRequests > 0) {
+            tokens += dayDsTokens
+            requests += dayDsRequests
+            sections.push({
+              key: 'deepseek', label: t('provider.deepseek'), color: TOKENS.dsAccent,
+              tokens: dayDsTokens, requests: dayDsRequests,
+              models: dsDay !== undefined && Array.isArray(dsDay.models) ? dsDay.models : [],
+            })
+          }
+          for (const provider of localProviders) {
+            const day = localDayMaps.get(provider.id) === undefined ? undefined : localDayMaps.get(provider.id).get(date)
+            if (day === undefined) continue
+            const dayTokens = Number(day.tokens) || 0
+            const dayRequests = Number(day.requests) || 0
+            if (dayTokens <= 0 && dayRequests <= 0) continue
+            tokens += dayTokens
+            requests += dayRequests
+            sections.push({
+              key: provider.id, label: t(provider.labelKey), color: provider.accent,
+              tokens: dayTokens, requests: dayRequests,
+              models: Array.isArray(day.models) ? day.models : [],
+            })
+          }
+          const otherDay = otherDayMap.get(date)
+          if (otherDay !== undefined && (otherDay.tokens > 0 || otherDay.requests > 0)) {
+            tokens += otherDay.tokens
+            requests += otherDay.requests
+            sections.push({
+              key: 'other', label: t('combined.other'), color: TOKENS.otherAccent,
+              tokens: otherDay.tokens, requests: otherDay.requests,
+              models: [...otherDay.models.values()].sort((left, right) => right.tokens - left.tokens || right.requests - left.requests),
+            })
+          }
+          if (tokens === 0 && requests === 0) {
+            rows.push({ note: t('combined.dayEmpty') })
+            return rows
+          }
+          rows.push({ label: t('combined.totalTokens'), value: formatInteger(tokens) })
+          rows.push({ label: t('combined.totalRequests'), value: t('unit.times', { value: formatInteger(requests) }) })
+          for (const section of sections) {
+            rows.push({
+              label: section.label,
+              value: t('combined.cell', { tokens: formatInteger(section.tokens), calls: formatInteger(section.requests) }),
+              color: section.color,
+              section: true,
+            })
+            for (const model of section.models) rows.push(modelTipRow(model))
+          }
+          if (unknownProviders.length > 0) rows.push({ note: t('combined.unknownShort') })
+          return rows
+        }
+        const tableRows = [
+          { key: 'deepseek', label: t('provider.deepseek'), color: TOKENS.dsAccent, metric: dsMetric, source: t('combined.source.bill') },
+          ...localProviders.map((provider) => {
+            const metric = metricOf(provider)
+            return {
+              key: provider.id,
+              label: t(provider.labelKey),
+              color: provider.accent,
+              metric,
+              source: metric.known ? t('combined.source.local') : t('combined.source.unavailable'),
+            }
+          }),
+          ...(hasOther
+            ? [{ key: 'other', label: t('combined.other'), color: TOKENS.otherAccent, metric: { known: true, tokens: otherTokens, requests: otherRequests }, source: t('combined.source.local') }]
+            : []),
+        ]
         return h(Section, { title: t('combined.title'), hint: t('combined.hint') },
-          h('div', {
-            style: Object.assign({}, S.summary, { background: 'linear-gradient(90deg, rgba(77, 107, 254, 0.08), rgba(227, 154, 45, 0.10))' }),
-            'data-testid': 'usage-combined-summary',
-          },
-            summaryStat(t('combined.totalTokens'), formatInteger(totalTokens), 'total'),
-            summaryStat(t('combined.deepseek'), cell(dsMetric), 'ds', TOKENS.dsAccent),
-            localProviders.map((provider) => summaryStat(
-              t(provider.labelKey),
-              cell(metricOf(provider)),
-              provider.id,
-              provider.accent,
-            )),
-            hasOther ? summaryStat(t('combined.other'), cell({ known: true, tokens: otherTokens, requests: otherRequests }), 'other', TOKENS.otherAccent) : null,
-            summaryStat(t('combined.totalRequests'), t('unit.times', { value: formatInteger(totalRequests) }), 'requests'),
-            summaryStat(t('summary.period'), period, 'period')),
+          h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '6px 14px', marginBottom: 8 } },
+            h('span', { style: S.sectionHint }, t('summary.period') + ': ' + period)),
+          h('div', { style: S.tableWrap },
+            h('table', { style: S.table, 'data-testid': 'usage-combined-table' },
+              h('thead', null, h('tr', null,
+                h('th', { style: S.th }, t('combined.colName')),
+                h('th', { style: S.thNum }, t('column.tokens')),
+                h('th', { style: S.thNum }, t('column.requests')),
+                h('th', { style: S.th }, t('combined.colSource')))),
+              h('tbody', null,
+                tableRows.map((row) => h('tr', { key: row.key },
+                  h('td', { style: S.td }, h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8 } },
+                    h('span', { style: { width: 8, height: 8, borderRadius: '50%', background: row.color, flex: 'none' } }),
+                    row.label)),
+                  h('td', { style: S.tdNum }, row.metric.known ? formatInteger(row.metric.tokens) : '—'),
+                  h('td', { style: S.tdNum }, row.metric.known ? formatInteger(row.metric.requests) : '—'),
+                  h('td', { style: Object.assign({}, S.td, { fontSize: 12, color: TOKENS.label3, whiteSpace: 'nowrap' }) }, row.source))),
+                h('tr', { 'data-testid': 'usage-combined-total-row' },
+                  h('td', { style: Object.assign({}, S.td, { fontWeight: 600, borderBottom: 'none' }) }, t('combined.total')),
+                  h('td', { style: Object.assign({}, S.tdNum, { fontWeight: 600, borderBottom: 'none' }) }, formatInteger(totalTokens)),
+                  h('td', { style: Object.assign({}, S.tdNum, { fontWeight: 600, borderBottom: 'none' }) }, formatInteger(totalRequests)),
+                  h('td', { style: Object.assign({}, S.td, { fontSize: 12, color: TOKENS.label3, borderBottom: 'none', whiteSpace: 'nowrap' }) }, t('combined.totalHint')))))),
           unknownProviders.length === 0 ? null : h('div', { style: Object.assign({}, S.sectionHint, { marginTop: 8 }) }, t('combined.unknown')),
           sorted.length === 0 ? null : h('div', { style: { marginTop: 16 } },
             h('div', { style: Object.assign({}, S.chart, { gap: 3, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t('combined.title') },
               sorted.map((entry) => {
                 const date = entry[0]
-                const ds = entry[1].ds
                 const total = dayTotal(entry[1])
                 const ratio = max > 0 ? total / max : 0
                 const segments = []
-                if (ds > 0) segments.push({ key: 'deepseek', value: ds, color: TOKENS.dsAccent })
+                if (entry[1].ds > 0) segments.push({ key: 'deepseek', value: entry[1].ds, color: TOKENS.dsAccent })
                 for (const provider of localProviders) {
                   const value = entry[1].local[provider.id] || 0
                   if (value > 0) segments.push({ key: provider.id, value, color: provider.accent })
@@ -1774,6 +1913,9 @@ window.__ModuleLoader__.load({
                 return h('div', {
                   key: date,
                   'aria-label': t('chart.dayHint', { date, tokens: formatInteger(total) }),
+                  onMouseEnter: (event) => showChartTip(event, date, dayTip(date)),
+                  onMouseMove: (event) => showChartTip(event, date, dayTip(date)),
+                  onMouseLeave: hideChartTip,
                   style: Object.assign({}, S.chartBar, {
                     height: (ratio * 100) + '%', maxWidth: 36, flex: '1 1 0',
                     display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
@@ -1793,6 +1935,8 @@ window.__ModuleLoader__.load({
               hasOther ? legendItem(TOKENS.otherAccent, t('combined.other')) : null,
               h('span', { style: { color: TOKENS.label3 } }, t('combined.legend')))))
       }
+
+
 
 
 
@@ -1857,10 +2001,19 @@ window.__ModuleLoader__.load({
               h('div', { style: Object.assign({}, S.chart, { gap: 4, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t(provider.labelKey) },
                 block.byDay.map((day) => {
                   const tokens = Number(day.tokens) || 0
+                  const requests = Number(day.requests) || 0
                   const peak = block.byDay.reduce((value, item) => Math.max(value, Number(item.tokens) || 0), 0)
+                  const dayTipRows = [
+                    { label: t('summary.tokens'), value: formatInteger(tokens), color: provider.accent },
+                    { label: t('summary.requests'), value: t('unit.times', { value: formatInteger(requests) }) },
+                  ]
+                  for (const model of Array.isArray(day.models) ? day.models : []) dayTipRows.push(modelTipRow(model))
                   return h('div', {
                     key: day.date,
-                    title: t('chart.dayHint', { date: day.date, tokens: formatInteger(tokens) }),
+                    'aria-label': t('chart.dayHint', { date: day.date, tokens: formatInteger(tokens) }),
+                    onMouseEnter: (event) => showChartTip(event, day.date, dayTipRows),
+                    onMouseMove: (event) => showChartTip(event, day.date, dayTipRows),
+                    onMouseLeave: hideChartTip,
                     style: Object.assign({}, S.chartBar, {
                       height: (peak > 0 ? (tokens / peak) * 100 : 0) + '%', maxWidth: 36, flex: '1 1 0',
                       background: provider.accent,

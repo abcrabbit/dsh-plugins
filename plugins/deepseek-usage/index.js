@@ -735,6 +735,23 @@ function addInto(map, name, row) {
   target.requests += row.requests
 }
 
+/** Accumulate one usage row into a per-day, per-model bucket. */
+function addModelInto(map, date, model, row) {
+  let day = map.get(date)
+  if (day === undefined) {
+    day = new Map()
+    map.set(date, day)
+  }
+  let target = day.get(model)
+  if (target === undefined) {
+    target = { tokens: 0, cost: 0, requests: 0 }
+    day.set(model, target)
+  }
+  target.tokens += row.tokens
+  target.cost += row.cost
+  target.requests += row.requests
+}
+
 /**
  * Client-facing summary of one cached UncensoredLLM balance read.
  * @param cache - Host cache record, or null before the first attempt.
@@ -1001,10 +1018,22 @@ function summarizeLocalUsage(data, query) {
     block.cache += row.cache
     block.requests += row.requests
     const blockDay = block.byDay.get(row.date)
-    if (blockDay === undefined) block.byDay.set(row.date, { date: row.date, tokens: row.tokens, requests: row.requests })
-    else {
+    if (blockDay === undefined) {
+      block.byDay.set(row.date, {
+        date: row.date,
+        tokens: row.tokens,
+        requests: row.requests,
+        models: new Map([[row.model, { model: row.model, tokens: row.tokens, requests: row.requests }]]),
+      })
+    } else {
       blockDay.tokens += row.tokens
       blockDay.requests += row.requests
+      const dayModel = blockDay.models.get(row.model)
+      if (dayModel === undefined) blockDay.models.set(row.model, { model: row.model, tokens: row.tokens, requests: row.requests })
+      else {
+        dayModel.tokens += row.tokens
+        dayModel.requests += row.requests
+      }
     }
     const blockModel = block.byModel.get(row.model)
     if (blockModel === undefined) {
@@ -1035,7 +1064,14 @@ function summarizeLocalUsage(data, query) {
       output: block.output,
       cache: block.cache,
       requests: block.requests,
-      byDay: [...block.byDay.values()].sort((left, right) => (left.date < right.date ? -1 : 1)),
+      byDay: [...block.byDay.values()]
+        .sort((left, right) => (left.date < right.date ? -1 : 1))
+        .map((day) => ({
+          date: day.date,
+          tokens: day.tokens,
+          requests: day.requests,
+          models: [...day.models.values()].sort((left, right) => right.tokens - left.tokens || right.requests - left.requests),
+        })),
       byModel: [...block.byModel.values()].sort((left, right) => right.tokens - left.tokens),
     })),
     scannedAt: data.at,
@@ -1296,6 +1332,7 @@ function aggregateDataset(dataset, query) {
     && (modelFilter === undefined || row.model === modelFilter))
   const totals = { tokens: 0, cost: 0, requests: 0 }
   const dayMap = new Map()
+  const dayModels = new Map()
   const keyMap = new Map()
   const modelMap = new Map()
   for (const row of rows) {
@@ -1303,10 +1340,11 @@ function aggregateDataset(dataset, query) {
     totals.cost += row.cost
     totals.requests += row.requests
     addInto(dayMap, row.date, row)
+    addModelInto(dayModels, row.date, row.model === '' ? 'tool' : row.model, row)
     addInto(keyMap, row.key, row)
     addInto(modelMap, row.model === '' ? 'tool' : row.model, row)
   }
-  const byDay = fillDays(from, to, dayMap)
+  const byDay = fillDays(from, to, dayMap, dayModels)
   const byKey = [...keyMap.entries()]
     .map(([key, value]) => ({ key, maskedKey: dataset.maskedKeys.get(key) ?? '', tokens: value.tokens, cost: roundMoney(value.cost), requests: value.requests }))
     .sort((left, right) => right.cost - left.cost || right.tokens - left.tokens)
@@ -1337,7 +1375,7 @@ function walletTotals(dataset, from, to) {
 }
 
 /** Expand one range into every UTC day, filling days without usage with zeros. */
-function fillDays(from, to, dayMap) {
+function fillDays(from, to, dayMap, dayModels) {
   const days = []
   const start = new Date(`${from}T00:00:00Z`)
   const end = new Date(`${to}T00:00:00Z`)
@@ -1345,7 +1383,16 @@ function fillDays(from, to, dayMap) {
   for (let cursor = start.getTime(); cursor <= end.getTime(); cursor += 86_400_000) {
     const date = new Date(cursor).toISOString().slice(0, 10)
     const value = dayMap.get(date)
-    days.push({ date, tokens: value?.tokens ?? 0, cost: roundMoney(value?.cost ?? 0), requests: value?.requests ?? 0 })
+    const models = dayModels === undefined ? undefined : dayModels.get(date)
+    const entry = { date, tokens: value?.tokens ?? 0, cost: roundMoney(value?.cost ?? 0), requests: value?.requests ?? 0 }
+    if (dayModels !== undefined) {
+      entry.models = models === undefined
+        ? []
+        : [...models.entries()]
+          .map(([model, data]) => ({ model, tokens: data.tokens, cost: roundMoney(data.cost), requests: data.requests }))
+          .sort((left, right) => right.tokens - left.tokens || right.requests - left.requests)
+    }
+    days.push(entry)
   }
   return days
 }
