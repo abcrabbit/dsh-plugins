@@ -6,8 +6,8 @@
 
 | 平台 | 发行版（推荐，直接下 zip） | 源码 |
 |---|---|---|
-| **GitHub** | [DSH-plugins-v1.5.0.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.5.0/DSH-plugins-v1.5.0.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
-| **Gitee** | [DSH插件包-v1.5.0.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.5.0/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.5.0.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
+| **GitHub** | [DSH-plugins-v1.5.1.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.5.1/DSH-plugins-v1.5.1.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
+| **Gitee** | [DSH插件包-v1.5.1.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.5.1/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.5.1.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
 
 也可以用页面上的 **Code → Download ZIP** 拿源码包，效果一样。
 
@@ -55,7 +55,7 @@
 | `deliverable-hover-menu` | 1.0.5 | [v1.0.5](https://github.com/abcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) | [v1.0.5](https://gitee.com/bcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) |
 | `deliverable-link-route` | 1.0.2 | [v1.0.2](https://github.com/abcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) | [v1.0.2](https://gitee.com/bcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) |
 | `session-delete-v3` | 3.0.4 | [v3.0.4](https://github.com/abcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) | [v3.0.4](https://gitee.com/bcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) |
-| `deepseek-usage` | 1.3.3 | [v1.3.3](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.3.3) | [v1.3.3](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.3.3) |
+| `deepseek-usage` | 1.4.0 | [v1.4.0](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.4.0) | [v1.4.0](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.4.0) |
 | `preview-popout` | 1.0.6 | [v1.0.6](https://github.com/abcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) | [v1.0.6](https://gitee.com/bcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) |
 | `token-usage-display` | 1.2.0 | [v1.2.0](https://github.com/abcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) | [v1.2.0](https://gitee.com/bcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) |
 | `browser-control` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) |
@@ -76,6 +76,7 @@
 
 ## 更新记录
 
+- **v1.5.1**（2026-12-15）`deepseek-usage` 升到 **1.4.0**：余额 / Token 详情页统计口径对齐——卡片统一显示「累计消费」或「—（原因）」；DeepSeek 卡片新增累计消费（平台账单全量）；GLM / Kimi 平台不提供 Token/调用明细且本机无直连记录时显示 —（不再显示 0）；MiniMax 新增近 30 天消费；总览纳入「本机其他模型」并使合计与各行一致；新增数据来源与口径说明。其余插件同 v1.5.0。
 - **v1.5.0**（2026-12-14）新增 3 个插件：`token-usage-display`（会话费用，v1.2.0，按模型计价、点击看明细）、`browser-control`（浏览器控制，v1.0.3）、`wechat-bridge`（微信桥接，v0.1.3）；`deepseek-usage` 升到 1.3.3（余额自动刷新 2 小时 → 4 小时）；`preview-popout` 升到 1.0.6（移除一段写死在本机验证目录的诊断日志代码）。随包版本：`screenshot-insert` 1.3.4、`prompt-enhance` 1.0.3、`deliverable-hover-menu` 1.0.5、`deliverable-link-route` 1.0.2、`preview-popout` 1.0.6、`session-delete-v3` 3.0.4、`deepseek-usage` 1.3.3、`token-usage-display` 1.2.0、`browser-control` 1.0.3、`wechat-bridge` 0.1.3。发布前做了脱敏：本机 `data/`、桥配对配置、扫码登录页均不进包。
 - **v1.4.0**（2026-12-14）适配 DSH **0.3.0-rc.1**：移除已下线的 `connection` 鉴权与旧桌面文件接口、改用新 API；全部插件声明 `engines.dsh: ^0.3.0-rc.1` 并统一中文名。随包版本：`screenshot-insert` 1.3.4、`deepseek-usage` 1.3.2、`deliverable-hover-menu` 1.0.5、`deliverable-link-route` 1.0.2、`preview-popout` 1.0.5、`prompt-enhance` 1.0.3、`session-delete-v3` 3.0.4
 - **v1.3.2**（2026-11-22）screenshot-insert 1.3.1：客户端截图流程修复

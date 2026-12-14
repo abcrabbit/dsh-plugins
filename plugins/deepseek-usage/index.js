@@ -539,12 +539,19 @@ function createUsageStore(ctx) {
       throw new UsageError('provider_http', `status ${response.status}`)
     }
     const data = parsed.data
+    const web = readWebCache()
+    const cached = web !== null && web.providers !== undefined && web.providers !== null ? web.providers.glm : null
+    const webNum = (key) => cached !== null && cached !== undefined && Number.isFinite(Number(cached[key]))
+      ? roundMoney(Number(cached[key]))
+      : null
     return {
       currency: 'CNY',
       available: roundMoney(data.availableBalance),
       totalSpend: roundMoney(data.totalSpendAmount),
       recharge: roundMoney(data.rechargeAmount),
       gift: roundMoney(data.giveAmount),
+      monthSpend: webNum('monthSpend'),
+      todaySpend: webNum('todaySpend'),
       source: 'api',
     }
   }
@@ -565,11 +572,22 @@ function createUsageStore(ctx) {
     }
     const available = Number(parsed.available_amount)
     if (!Number.isFinite(available)) throw new UsageError('provider_http', 'available_amount missing')
+    const web = readWebCache()
+    const cached = web !== null && web.providers !== undefined && web.providers !== null ? web.providers.minimax : null
+    const webNum = (key) => cached !== null && cached !== undefined && Number.isFinite(Number(cached[key]))
+      ? roundMoney(Number(cached[key]))
+      : null
     return {
       currency: 'CNY',
       available: roundMoney(available),
       cash: Number.isFinite(Number(parsed.cash_balance)) ? roundMoney(parsed.cash_balance) : null,
       voucher: Number.isFinite(Number(parsed.voucher_balance)) ? roundMoney(parsed.voucher_balance) : null,
+      totalSpend: webNum('totalSpend'),
+      monthSpend: webNum('monthSpend'),
+      todaySpend: webNum('todaySpend'),
+      spend30d: webNum('spend30d'),
+      discount30d: webNum('discount30d'),
+      voucher30d: webNum('voucher30d'),
       source: 'api',
     }
   }

@@ -128,19 +128,19 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "余额暂不可用",
       "card.ulmPending": "正在同步 UncensoredLLM 余额…",
       "card.ulmLow": "余额偏低，请及时充值",
-      "balance.providersNote": "用量明细来自各家平台账单或本机会话日志；余额来自 API 或平台网页快照。",
+      "balance.providersNote": "余额与累计消费：DeepSeek 平台账单，GLM / Kimi / MiniMax 平台 API 或网页快照，UncensoredLLM 仅余额；Token 与调用次数：DeepSeek 来自开放平台账单，其余来自 DSH 本机会话日志。",
       "local.title": "UncensoredLLM Token 用量（本机记录）",
       "local.hint": "来自 DSH 本机会话日志，按 UTC 日统计；与中转账单可能有差异",
       "local.sessions": "{count} 个会话",
       "chart.dsCost": "DeepSeek 消费",
       "chart.costUnavailable": "本地记录无金额",
       "combined.title": "Token 用量总览（全部平台）",
-      "combined.hint": "两家合计，随下方时间范围联动",
+      "combined.hint": "全部平台 + 本机其他模型；随下方时间范围联动；无数据源显示 — 且不计入合计",
       "combined.totalTokens": "合计 Token",
       "combined.totalRequests": "合计调用次数",
       "combined.deepseek": "DeepSeek",
       "combined.uncensored": "UncensoredLLM",
-      "combined.legend": "柱状图底部为 DeepSeek，顶部为 UncensoredLLM",
+      "combined.legend": "柱状图自下而上：DeepSeek、各平台本机用量、本机其他模型",
       "provider.deepseek": "DeepSeek",
       "provider.deepseekHint": "来自 DeepSeek 开放平台账单",
       "provider.uncensored": "UncensoredLLM",
@@ -202,7 +202,22 @@ window.__ModuleLoader__.load({
       "local.totalSpendHint": "累计消费 {value}",
       "local.webSource": "余额来自平台网页",
       "local.localSource": "用量来自本机会话",
-      "local.noData": "本机暂无该平台调用记录"
+      "local.noData": "本机暂无该平台直连调用记录",
+      "local.noDataPlatform": "平台账单不提供 Token/调用明细",
+      "local.apiSource": "余额来自平台 API",
+      "local.platformNoTokens": "平台不提供 Token/调用明细",
+      "local.otherTitle": "本机其他模型（未匹配平台）",
+      "local.otherHint": "来自本机会话日志；未归入上述平台的自建 / 本地路由",
+      "card.dsSub": "累计消费 {spend} · 赠送余额 {bonus}",
+      "card.spendUnavailable": "累计消费 —（{reason}）",
+      "card.spendReason.ulm": "中转站仅提供余额",
+      "card.spendReason.minimax": "平台仅提供区间账单",
+      "card.spendReason.generic": "平台未提供",
+      "card.spend30dSub": "近30天消费 {value}",
+      "combined.other": "本机其他模型",
+      "combined.unknown": "GLM / Kimi 平台不提供 Token/调用明细；本机无直连记录时显示 —，不计入合计。",
+      "combined.cell": "{tokens} Token · {calls} 次",
+      "data.rulesNote": "无数据源的项显示「—」且不计入合计；GLM 模型经 UncensoredLLM 中转时计入 UncensoredLLM；MiniMax 平台仅提供区间账单，不提供账户累计值。"
     }
     const EN = {
       "footer.label": "Balance/Token",
@@ -247,19 +262,19 @@ window.__ModuleLoader__.load({
       "card.ulmUnavailable": "Balance unavailable",
       "card.ulmPending": "Syncing UncensoredLLM balance…",
       "card.ulmLow": "Low balance — top up soon",
-      "balance.providersNote": "Usage comes from platform bills or local Session logs; balances come from provider APIs or web snapshots.",
+      "balance.providersNote": "Balances and total spend come from platform bills/APIs or web snapshots; token and call counts come from the DeepSeek platform bill for DeepSeek and from DSH local Session logs for the rest.",
       "local.title": "UncensoredLLM token usage (local records)",
       "local.hint": "Folded from DSH local Session logs and counted by UTC day; may differ from the relay bill",
       "local.sessions": "{count} sessions",
       "chart.dsCost": "DeepSeek spend",
       "chart.costUnavailable": "No amount in local records",
       "combined.title": "Token usage overview (all providers)",
-      "combined.hint": "Both providers combined; follows the date range below",
+      "combined.hint": "All providers plus other local models; follows the date range below; missing sources show — and are excluded from totals",
       "combined.totalTokens": "Total tokens",
       "combined.totalRequests": "Total requests",
       "combined.deepseek": "DeepSeek",
       "combined.uncensored": "UncensoredLLM",
-      "combined.legend": "Bars: DeepSeek at the bottom, UncensoredLLM on top",
+      "combined.legend": "Bars stacked bottom-up: DeepSeek, local usage per platform, other local models",
       "provider.deepseek": "DeepSeek",
       "provider.deepseekHint": "From the DeepSeek platform bill",
       "provider.uncensored": "UncensoredLLM",
@@ -321,7 +336,22 @@ window.__ModuleLoader__.load({
       "local.totalSpendHint": "Total spend {value}",
       "local.webSource": "Balance from the platform console",
       "local.localSource": "Usage from local Sessions",
-      "local.noData": "No local calls recorded for this provider"
+      "local.noData": "No direct calls for this provider in local Sessions",
+      "local.noDataPlatform": "The platform bill provides no token/call details",
+      "local.apiSource": "Balance from the provider API",
+      "local.platformNoTokens": "The platform provides no token/call details",
+      "local.otherTitle": "Other local models (not matched to a provider)",
+      "local.otherHint": "From local Session logs; self-hosted / local routes not matched to the providers above",
+      "card.dsSub": "Total spend {spend} · Granted balance {bonus}",
+      "card.spendUnavailable": "Total spend — ({reason})",
+      "card.spendReason.ulm": "relay only reports balance",
+      "card.spendReason.minimax": "console only offers range bills",
+      "card.spendReason.generic": "not provided by the platform",
+      "card.spend30dSub": "Last 30 days {value}",
+      "combined.other": "Other local models",
+      "combined.unknown": "GLM / Kimi provide no token/call details; without local direct calls they show — and are excluded from totals.",
+      "combined.cell": "{tokens} tokens · {calls} calls",
+      "data.rulesNote": "Missing sources show — and are excluded from totals; GLM models routed through UncensoredLLM count under UncensoredLLM; the MiniMax console only offers range bills, not an account lifetime total."
     }
 
     /** Theme tokens used by this panel (no literal colors in UI chrome). */
@@ -356,6 +386,7 @@ window.__ModuleLoader__.load({
       kimiAccent: '#6C5CE7',
       kimiAccentFaint: 'rgba(108, 92, 231, 0.10)',
       kimiAccentStroke: 'rgba(108, 92, 231, 0.45)',
+      otherAccent: '#8C96A8',
     }
 
     /** Provider registry shared by the footer strip, cards and usage sections. */
@@ -1538,10 +1569,11 @@ window.__ModuleLoader__.load({
         if (viewData === null) return null
         const dataTotals = viewData.totals !== null && typeof viewData.totals === 'object' ? viewData.totals : { tokens: 0, cost: 0, requests: 0 }
         const period = viewData.from && viewData.to ? viewData.from + ' ~ ' + viewData.to : t('summary.allTime')
+        const all = viewData.allTime === true
         return h('div', { style: S.summary, 'data-testid': TID.summary },
-          summaryStat(t('summary.tokens'), formatInteger(dataTotals.tokens), 'tokens', TOKENS.dsAccent),
-          summaryStat(t('summary.cost'), formatMoney(dataTotals.cost, viewCurrency), 'cost'),
-          summaryStat(t('summary.requests'), t('unit.times', { value: formatInteger(dataTotals.requests) }), 'requests'),
+          summaryStat(all ? t('card.totalTokens') : t('summary.tokens'), formatInteger(dataTotals.tokens), 'tokens', TOKENS.dsAccent),
+          summaryStat(all ? t('card.totalCost') : t('summary.cost'), formatMoney(dataTotals.cost, viewCurrency), 'cost'),
+          summaryStat(all ? t('card.totalRequests') : t('summary.requests'), t('unit.times', { value: formatInteger(dataTotals.requests) }), 'requests'),
           summaryStat(t('summary.period'), period, 'period'),
           view.loading ? h('span', { style: S.sectionHint, key: 'loading' }, t('refreshing')) : null)
       }
@@ -1633,43 +1665,77 @@ window.__ModuleLoader__.load({
                     h('td', { style: S.tdNum }, formatMoney(row.cost, viewCurrency)),
                     h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
       }
-      /** Combined DeepSeek + UncensoredLLM token totals pinned to the top. */
+      /** Combined token + call totals: DeepSeek, the four platform providers, and other local models. */
       function renderCombinedOverview() {
         const dsTotals = viewData !== null && viewData.totals !== null && typeof viewData.totals === 'object' ? viewData.totals : null
         const localTotals = localUsage !== null && localUsage.totals !== null && typeof localUsage.totals === 'object' ? localUsage.totals : null
         if (dsTotals === null && localTotals === null) return null
-        const dsTokens = dsTotals === null ? 0 : Number(dsTotals.tokens) || 0
-        const localTokens = localTotals === null ? 0 : Number(localTotals.tokens) || 0
-        const dsRequests = dsTotals === null ? 0 : Number(dsTotals.requests) || 0
-        const localRequests = localTotals === null ? 0 : Number(localTotals.requests) || 0
-        const period = viewData !== null && typeof viewData.from === 'string' && typeof viewData.to === 'string'
-          ? viewData.from + ' ~ ' + viewData.to
-          : t('summary.allTime')
+        const dsTokens = dsTotals === null ? null : Number(dsTotals.tokens) || 0
+        const dsRequests = dsTotals === null ? null : Number(dsTotals.requests) || 0
         const blocks = new Map()
         if (localUsage !== null && Array.isArray(localUsage.byProvider)) {
           for (const block of localUsage.byProvider) blocks.set(block.provider, block)
         }
         const localProviders = PROVIDERS.filter((provider) => provider.id !== 'deepseek')
-        // Merge DS and every local provider into one stacked daily series.
+        const platformIds = new Set(PROVIDERS.map((provider) => provider.id))
+        const otherBlocks = (localUsage !== null && Array.isArray(localUsage.byProvider) ? localUsage.byProvider : [])
+          .filter((block) => block.provider !== 'deepseek' && !platformIds.has(block.provider))
+        let otherTokens = 0
+        let otherRequests = 0
+        for (const block of otherBlocks) {
+          otherTokens += Number(block.tokens) || 0
+          otherRequests += Number(block.requests) || 0
+        }
+        const hasOther = otherRequests > 0
+        const metricOf = (provider) => {
+          const block = blocks.get(provider.id)
+          if (block !== undefined && (Number(block.requests) || 0) > 0) {
+            return { known: true, tokens: Number(block.tokens) || 0, requests: Number(block.requests) || 0 }
+          }
+          return { known: false, tokens: null, requests: null }
+        }
+        const cell = (metric) => (metric.known
+          ? t('combined.cell', { tokens: formatInteger(metric.tokens), calls: formatInteger(metric.requests) })
+          : '—')
+        const unknownProviders = localProviders.filter((provider) => !metricOf(provider).known)
+        const dsMetric = { known: dsTokens !== null, tokens: dsTokens, requests: dsRequests }
+        let totalTokens = dsTokens === null ? 0 : dsTokens
+        let totalRequests = dsRequests === null ? 0 : dsRequests
+        for (const provider of localProviders) {
+          const metric = metricOf(provider)
+          if (metric.known) { totalTokens += metric.tokens; totalRequests += metric.requests }
+        }
+        if (hasOther) { totalTokens += otherTokens; totalRequests += otherRequests }
+        const period = viewData !== null && typeof viewData.from === 'string' && typeof viewData.to === 'string'
+          ? viewData.from + ' ~ ' + viewData.to
+          : t('summary.allTime')
         const days = new Map()
+        const dayOf = (date) => {
+          let entry = days.get(date)
+          if (entry === undefined) {
+            entry = { ds: 0, local: {}, other: 0 }
+            days.set(date, entry)
+          }
+          return entry
+        }
         if (viewData !== null && Array.isArray(viewData.byDay)) {
-          for (const day of viewData.byDay) days.set(day.date, { ds: Number(day.tokens) || 0, local: {} })
+          for (const day of viewData.byDay) dayOf(day.date).ds = Number(day.tokens) || 0
         }
         for (const provider of localProviders) {
           const block = blocks.get(provider.id)
           if (block === undefined || !Array.isArray(block.byDay)) continue
           for (const day of block.byDay) {
-            let entry = days.get(day.date)
-            if (entry === undefined) {
-              entry = { ds: 0, local: {} }
-              days.set(day.date, entry)
-            }
-            entry.local[provider.id] = Number(day.tokens) || 0
+            const entry = dayOf(day.date)
+            entry.local[provider.id] = (entry.local[provider.id] || 0) + (Number(day.tokens) || 0)
           }
+        }
+        for (const block of otherBlocks) {
+          if (!Array.isArray(block.byDay)) continue
+          for (const day of block.byDay) dayOf(day.date).other += Number(day.tokens) || 0
         }
         const sorted = [...days.entries()].sort((left, right) => (left[0] < right[0] ? -1 : 1))
         const dayTotal = (entry) => {
-          let total = entry.ds
+          let total = entry.ds + entry.other
           for (const provider of localProviders) total += entry.local[provider.id] || 0
           return total
         }
@@ -1679,16 +1745,18 @@ window.__ModuleLoader__.load({
             style: Object.assign({}, S.summary, { background: 'linear-gradient(90deg, rgba(77, 107, 254, 0.08), rgba(227, 154, 45, 0.10))' }),
             'data-testid': 'usage-combined-summary',
           },
-            summaryStat(t('combined.totalTokens'), formatInteger(dsTokens + localTokens), 'total'),
-            summaryStat(t('combined.deepseek'), formatInteger(dsTokens), 'ds', TOKENS.dsAccent),
+            summaryStat(t('combined.totalTokens'), formatInteger(totalTokens), 'total'),
+            summaryStat(t('combined.deepseek'), cell(dsMetric), 'ds', TOKENS.dsAccent),
             localProviders.map((provider) => summaryStat(
               t(provider.labelKey),
-              formatInteger(blocks.has(provider.id) ? blocks.get(provider.id).tokens : 0),
+              cell(metricOf(provider)),
               provider.id,
               provider.accent,
             )),
-            summaryStat(t('combined.totalRequests'), t('unit.times', { value: formatInteger(dsRequests + localRequests) }), 'requests'),
+            hasOther ? summaryStat(t('combined.other'), cell({ known: true, tokens: otherTokens, requests: otherRequests }), 'other', TOKENS.otherAccent) : null,
+            summaryStat(t('combined.totalRequests'), t('unit.times', { value: formatInteger(totalRequests) }), 'requests'),
             summaryStat(t('summary.period'), period, 'period')),
+          unknownProviders.length === 0 ? null : h('div', { style: Object.assign({}, S.sectionHint, { marginTop: 8 }) }, t('combined.unknown')),
           sorted.length === 0 ? null : h('div', { style: { marginTop: 16 } },
             h('div', { style: Object.assign({}, S.chart, { gap: 3, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t('combined.title') },
               sorted.map((entry) => {
@@ -1702,6 +1770,7 @@ window.__ModuleLoader__.load({
                   const value = entry[1].local[provider.id] || 0
                   if (value > 0) segments.push({ key: provider.id, value, color: provider.accent })
                 }
+                if (entry[1].other > 0) segments.push({ key: 'other', value: entry[1].other, color: TOKENS.otherAccent })
                 return h('div', {
                   key: date,
                   'aria-label': t('chart.dayHint', { date, tokens: formatInteger(total) }),
@@ -1721,18 +1790,24 @@ window.__ModuleLoader__.load({
             h('div', { style: { marginTop: 8, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 18px', fontSize: 12, lineHeight: '18px', color: TOKENS.label3 } },
               legendItem(TOKENS.dsAccent, t('combined.deepseek')),
               localProviders.map((provider) => legendItem(provider.accent, t(provider.labelKey))),
+              hasOther ? legendItem(TOKENS.otherAccent, t('combined.other')) : null,
               h('span', { style: { color: TOKENS.label3 } }, t('combined.legend')))))
       }
 
-      /** One usage block per non-DeepSeek provider (local Session logs). */
+
+
+      /** One usage block per non-DeepSeek platform, plus unmatched local models. */
       function renderProviderUsageSections() {
         if (localUsage === null || typeof localUsage !== 'object') return null
         const blocks = new Map()
         if (Array.isArray(localUsage.byProvider)) {
           for (const block of localUsage.byProvider) blocks.set(block.provider, block)
         }
-        return PROVIDERS.filter((provider) => provider.id !== 'deepseek').map((provider) => {
+        const platformIds = new Set(PROVIDERS.map((provider) => provider.id))
+        const dash = '—'
+        const platformSections = PROVIDERS.filter((provider) => provider.id !== 'deepseek').map((provider) => {
           const block = blocks.get(provider.id) ?? null
+          const known = block !== null && (Number(block.requests) || 0) > 0
           const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
             ? balances[provider.id]
             : null
@@ -1744,20 +1819,41 @@ window.__ModuleLoader__.load({
           }
           if (entry !== null && entry.totalSpend !== null && entry.totalSpend !== undefined) {
             hints.push(t('local.totalSpendHint', { value: formatMoney2(entry.totalSpend, entry.currency || 'CNY') }))
+          } else if (provider.id === 'ulm') {
+            hints.push(t('card.spendUnavailable', { reason: t('card.spendReason.ulm') }))
+          } else if (provider.id === 'minimax') {
+            hints.push(t('card.spendUnavailable', { reason: t('card.spendReason.minimax') }))
+          } else {
+            hints.push(t('card.spendUnavailable', { reason: t('card.spendReason.generic') }))
           }
           if (entry !== null && entry.source === 'web') hints.push(t('local.webSource'))
+          else if (entry !== null && entry.source === 'api') hints.push(t('local.apiSource'))
+          if (provider.id === 'minimax') {
+            if (entry !== null && entry.spend30d !== null && entry.spend30d !== undefined) {
+              hints.push(t('card.spend30dSub', { value: formatMoney2(entry.spend30d, entry.currency || 'CNY') }))
+            }
+            if (entry !== null && entry.cash !== null && entry.cash !== undefined) {
+              hints.push(t('card.cashSub', { value: formatMoney2(entry.cash, entry.currency || 'CNY') }))
+            }
+          }
+          if (provider.id === 'glm' || provider.id === 'kimi') hints.push(t('local.platformNoTokens'))
           hints.push(t('local.localSource'))
-          const summary = block === null || block.requests === 0
-            ? h('div', { style: S.sectionHint }, t('local.noData'))
-            : h('div', { style: S.summary },
-              summaryStat(t('summary.tokens'), formatInteger(block.tokens), 'tokens', provider.accent),
-              summaryStat(t('column.input'), formatInteger(block.input), 'input'),
-              summaryStat(t('column.output'), formatInteger(block.output), 'output'),
-              summaryStat(t('column.cache'), formatInteger(block.cache), 'cache'),
-              summaryStat(t('summary.requests'), t('unit.times', { value: formatInteger(block.requests) }), 'requests'))
+          const summary = h('div', { style: S.summary },
+            summaryStat(t('summary.tokens'), known ? formatInteger(block.tokens) : dash, 'tokens', provider.accent),
+            summaryStat(t('column.input'), known ? formatInteger(block.input) : dash, 'input'),
+            summaryStat(t('column.output'), known ? formatInteger(block.output) : dash, 'output'),
+            summaryStat(t('column.cache'), known ? formatInteger(block.cache) : dash, 'cache'),
+            summaryStat(t('summary.requests'), known ? t('unit.times', { value: formatInteger(block.requests) }) : dash, 'requests'))
+          const emptyNote = known
+            ? null
+            : h('div', { style: Object.assign({}, S.sectionHint, { marginTop: 8 }) },
+              provider.id === 'glm' || provider.id === 'kimi'
+                ? t('local.noData') + ' · ' + t('local.noDataPlatform')
+                : t('local.noData'))
           return h(Section, { key: provider.id, title: t(provider.labelKey), hint: hints.join(' · '), accent: provider.id },
             summary,
-            block === null || block.requests === 0 || !Array.isArray(block.byDay) || block.byDay.length === 0 ? null : h('div', { style: { marginTop: 12 } },
+            emptyNote,
+            !known || !Array.isArray(block.byDay) || block.byDay.length === 0 ? null : h('div', { style: { marginTop: 12 } },
               h('div', { style: Object.assign({}, S.chart, { gap: 4, justifyContent: 'flex-start' }), role: 'img', 'aria-label': t(provider.labelKey) },
                 block.byDay.map((day) => {
                   const tokens = Number(day.tokens) || 0
@@ -1774,7 +1870,7 @@ window.__ModuleLoader__.load({
               h('div', { style: S.chartAxis },
                 h('span', null, block.byDay[0].date),
                 h('span', null, block.byDay[block.byDay.length - 1].date))),
-            block === null || block.requests === 0 || !Array.isArray(block.byModel) ? null : h('div', { style: Object.assign({}, S.tableWrap, { marginTop: 12 }) },
+            !known || !Array.isArray(block.byModel) ? null : h('div', { style: Object.assign({}, S.tableWrap, { marginTop: 12 }) },
               h('table', { style: S.table },
                 h('thead', null, h('tr', null,
                   h('th', { style: S.th }, t('column.model')),
@@ -1791,9 +1887,60 @@ window.__ModuleLoader__.load({
                   h('td', { style: S.tdNum }, formatInteger(row.cache)),
                   h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
         })
+
+        const otherBlocks = (Array.isArray(localUsage.byProvider) ? localUsage.byProvider : [])
+          .filter((block) => block.provider !== 'deepseek' && !platformIds.has(block.provider))
+        const otherTotals = { tokens: 0, input: 0, output: 0, cache: 0, requests: 0 }
+        const otherRows = []
+        for (const block of otherBlocks) {
+          otherTotals.tokens += Number(block.tokens) || 0
+          otherTotals.input += Number(block.input) || 0
+          otherTotals.output += Number(block.output) || 0
+          otherTotals.cache += Number(block.cache) || 0
+          otherTotals.requests += Number(block.requests) || 0
+          for (const row of Array.isArray(block.byModel) ? block.byModel : []) {
+            otherRows.push({
+              key: block.provider + '/' + row.model, provider: block.provider, model: row.model,
+              tokens: row.tokens, input: row.input, output: row.output, cache: row.cache, requests: row.requests,
+            })
+          }
+        }
+        let otherSection = null
+        if (otherTotals.requests > 0) {
+          otherRows.sort((left, right) => (Number(right.tokens) || 0) - (Number(left.tokens) || 0))
+          otherSection = h(Section, { key: 'other', title: t('local.otherTitle'), hint: t('local.otherHint') },
+            h('div', { style: S.summary },
+              summaryStat(t('summary.tokens'), formatInteger(otherTotals.tokens), 'tokens', TOKENS.otherAccent),
+              summaryStat(t('column.input'), formatInteger(otherTotals.input), 'input'),
+              summaryStat(t('column.output'), formatInteger(otherTotals.output), 'output'),
+              summaryStat(t('column.cache'), formatInteger(otherTotals.cache), 'cache'),
+              summaryStat(t('summary.requests'), t('unit.times', { value: formatInteger(otherTotals.requests) }), 'requests')),
+            otherRows.length === 0 ? null : h('div', { style: Object.assign({}, S.tableWrap, { marginTop: 12 }) },
+              h('table', { style: S.table },
+                h('thead', null, h('tr', null,
+                  h('th', { style: S.th }, t('column.model')),
+                  h('th', { style: S.thNum }, t('column.tokens')),
+                  h('th', { style: S.thNum }, t('column.input')),
+                  h('th', { style: S.thNum }, t('column.output')),
+                  h('th', { style: S.thNum }, t('column.cache')),
+                  h('th', { style: S.thNum }, t('column.requests')))),
+                h('tbody', null, otherRows.map((row) => h('tr', { key: row.key },
+                  h('td', { style: S.td }, h('div', { style: S.cellMain }, row.model), h('div', { style: S.cellSub }, row.provider)),
+                  h('td', { style: S.tdNum }, formatInteger(row.tokens)),
+                  h('td', { style: S.tdNum }, formatInteger(row.input)),
+                  h('td', { style: S.tdNum }, formatInteger(row.output)),
+                  h('td', { style: S.tdNum }, formatInteger(row.cache)),
+                  h('td', { style: S.tdNum }, formatInteger(row.requests))))))))
+        }
+        return [platformSections, otherSection]
       }
 
+
+
       function renderCards() {
+        const dsSpend = totals !== null && totals.cost !== undefined && Number.isFinite(Number(totals.cost))
+          ? formatMoney(Number(totals.cost), currency)
+          : '—'
         return h('div', { style: S.cards }, PROVIDERS.map((provider) => {
           const entry = balances !== null && balances[provider.id] !== null && typeof balances[provider.id] === 'object'
             ? balances[provider.id]
@@ -1805,19 +1952,29 @@ window.__ModuleLoader__.load({
             danger = entry.low === true
             if (provider.id === 'deepseek') {
               value = formatBalance(entry.total, entry.currency || 'CNY')
-              sub = t('card.bonus', { amount: formatBalance(entry.bonus, entry.currency || 'CNY') })
+              sub = t('card.dsSub', { spend: dsSpend, bonus: formatBalance(entry.bonus, entry.currency || 'CNY') })
             } else if (provider.id === 'ulm') {
               value = entry.available === null || entry.available === undefined ? '—' : formatUsd(entry.available)
-              sub = entry.low === true ? t('card.ulmLow') : t('card.availableBalance')
+              const spend = t('card.spendUnavailable', { reason: t('card.spendReason.ulm') })
+              sub = entry.low === true ? t('card.ulmLow') + ' · ' + spend : spend
             } else {
               value = entry.available === null || entry.available === undefined ? '—' : formatMoney2(entry.available, entry.currency || 'CNY')
+              const parts = []
               if (entry.totalSpend !== null && entry.totalSpend !== undefined) {
-                sub = t('card.totalSpendSub', { value: formatMoney2(entry.totalSpend, entry.currency || 'CNY') })
-              } else if (entry.cash !== null && entry.cash !== undefined) {
-                sub = t('card.cashSub', { value: formatMoney2(entry.cash, entry.currency || 'CNY') })
+                parts.push(t('card.totalSpendSub', { value: formatMoney2(entry.totalSpend, entry.currency || 'CNY') }))
               } else {
-                sub = t('card.availableBalance')
+                parts.push(t('card.spendUnavailable', {
+                  reason: t(provider.id === 'minimax' ? 'card.spendReason.minimax' : 'card.spendReason.generic'),
+                }))
               }
+              if (provider.id === 'minimax') {
+                if (entry.spend30d !== null && entry.spend30d !== undefined) {
+                  parts.push(t('card.spend30dSub', { value: formatMoney2(entry.spend30d, entry.currency || 'CNY') }))
+                }
+              } else if (entry.cash !== null && entry.cash !== undefined) {
+                parts.push(t('card.cashSub', { value: formatMoney2(entry.cash, entry.currency || 'CNY') }))
+              }
+              sub = parts.join(' · ')
             }
           }
           return h(StatCard, {
@@ -1830,6 +1987,8 @@ window.__ModuleLoader__.load({
           })
         }))
       }
+
+
       function renderFilterBar() {
         const hint = allTime !== null && typeof allTime.firstDate === 'string' && allTime.firstDate !== ''
           ? t('filter.sinceFirst', { date: allTime.firstDate })
@@ -1915,6 +2074,7 @@ window.__ModuleLoader__.load({
           renderCombinedOverview(),
           renderCards(),
           h('div', { style: Object.assign({}, S.sectionHint, { marginTop: 8 }) }, t('balance.providersNote')),
+          h('div', { style: Object.assign({}, S.sectionHint, { marginTop: 4 }) }, t('data.rulesNote')),
           renderFilterBar(),
           view.error !== null && viewData === null
             ? h(StatusPanel, {
