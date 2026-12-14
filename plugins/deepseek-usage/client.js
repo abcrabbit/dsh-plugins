@@ -1306,7 +1306,9 @@ window.__ModuleLoader__.load({
         const filters = nextFilters || currentFilters()
         const range = rangeForPreset(filters.preset, filters.customFrom, filters.customTo)
         try {
-          const data = await fetchGlmUsage({ from: range.from, to: range.to, model: filters.modelFilter })
+          // Like the local fold, GLM history follows only the date range; the
+          // model dropdown lists DeepSeek bill models, not GLM model names.
+          const data = await fetchGlmUsage({ from: range.from, to: range.to })
           if (aliveRef.current) setGlmUsage(data.available === false ? null : data)
         } catch (error) {
           if (aliveRef.current) setGlmUsage(null)
