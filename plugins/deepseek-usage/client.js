@@ -46,8 +46,8 @@ window.__ModuleLoader__.load({
     /** First-sync poll cadence and ceiling (1.5s x 200 is about five minutes). */
     const SYNC_POLL_MS = 1500
     const SYNC_POLL_MAX = 200
-    /** Both provider balances refresh about every two hours. */
-    const BALANCES_AUTO_REFRESH_MS = 2 * 60 * 60 * 1000
+    /** Provider balances refresh about every four hours. */
+    const BALANCES_AUTO_REFRESH_MS = 4 * 60 * 60 * 1000
     /** UncensoredLLM prepaid balance (USD) below which the entry warns. */
     const ULM_LOW_BALANCE_USD = 2
     /** Platform model row naming tool/function-call fees. */
@@ -88,11 +88,11 @@ window.__ModuleLoader__.load({
     const ZH = {
       "footer.label": "余额/Token",
       "footer.aria": "DeepSeek 与 UncensoredLLM 余额",
-      "footer.hint": "查看 DeepSeek 与 UncensoredLLM 余额和用量（约每 2 小时自动刷新）",
+      "footer.hint": "查看 DeepSeek 与 UncensoredLLM 余额和用量（约每 4 小时自动刷新）",
       "footer.ds": "DS",
       "footer.ulm": "uLlm",
       "footer.loading": "…",
-      "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm}（约每 2 小时自动刷新）",
+      "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm}（约每 4 小时自动刷新）",
       "panel.title": "余额 / Token",
       "back": "返回会话",
       "refresh": "刷新",
@@ -124,7 +124,7 @@ window.__ModuleLoader__.load({
       "card.bonus": "赠送余额 {amount}",
       "card.balanceUnavailable": "余额暂不可用",
       "card.ulmBalance": "UncensoredLLM 余额",
-      "card.ulmSub": "约每 2 小时自动刷新 · {time}",
+      "card.ulmSub": "约每 4 小时自动刷新 · {time}",
       "card.ulmUnavailable": "余额暂不可用",
       "card.ulmPending": "正在同步 UncensoredLLM 余额…",
       "card.ulmLow": "余额偏低，请及时充值",
@@ -207,11 +207,11 @@ window.__ModuleLoader__.load({
     const EN = {
       "footer.label": "Balance/Token",
       "footer.aria": "DeepSeek and UncensoredLLM balances",
-      "footer.hint": "View DeepSeek and UncensoredLLM balances and usage (auto-refreshes about every 2 hours)",
+      "footer.hint": "View DeepSeek and UncensoredLLM balances and usage (auto-refreshes about every 4 hours)",
       "footer.ds": "DS",
       "footer.ulm": "uLlm",
       "footer.loading": "…",
-      "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm} (auto-refreshes about every 2 hours)",
+      "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm} (auto-refreshes about every 4 hours)",
       "panel.title": "Balance / Token",
       "back": "Back to conversation",
       "refresh": "Refresh",
@@ -243,7 +243,7 @@ window.__ModuleLoader__.load({
       "card.bonus": "Granted balance {amount}",
       "card.balanceUnavailable": "Balance unavailable",
       "card.ulmBalance": "UncensoredLLM balance",
-      "card.ulmSub": "Auto-refreshes about every 2 hours · {time}",
+      "card.ulmSub": "Auto-refreshes about every 4 hours · {time}",
       "card.ulmUnavailable": "Balance unavailable",
       "card.ulmPending": "Syncing UncensoredLLM balance…",
       "card.ulmLow": "Low balance — top up soon",
@@ -873,7 +873,7 @@ window.__ModuleLoader__.load({
       const [balances, setBalances] = useState(null)
 
       // The entry shows both provider balances even while the panel is closed:
-      // fetch once on mount, then about every two hours (and when the page
+      // fetch once on mount, then about every four hours (and when the page
       // becomes visible again after being in the background for a while).
       useEffect(() => {
         if (typeof window === 'undefined') return undefined
@@ -1172,7 +1172,7 @@ window.__ModuleLoader__.load({
       }, [])
 
       // Keep the balance cards fresh while the panel is open: re-read the status
-      // payload about every two hours (the scheduler's cadence) without touching
+      // payload about every four hours (the scheduler's cadence) without touching
       // the usage history that stays valid for the cached dataset.
       useEffect(() => {
         if (typeof window === 'undefined') return undefined

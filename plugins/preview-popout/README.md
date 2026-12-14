@@ -49,10 +49,11 @@ DSH Desktop 的 Electron 壳拒绝页面内 `window.open`，插件无法从页�
 | 刚开始预热就松手 | 约 0.72 秒 |
 | 无预热冷启动（对照） | 约 1.5 秒（此前整窗可见约 2.6 秒） |
 
-## 安装状态
+## 安装
 
-已通过 `plugin_manager install_bundle` 安装到 `desktop` profile，行 id 为 `preview-popout`，
-包名 `@local/dsh-plugin-preview-popout`。
+- **整包安装（推荐，含原生壳构建脚本）**：解压整包 zip 后，先在整包目录运行 `setup\build-native.ps1` 生成本机原生壳，再在 DSH「设置 → 插件 → 添加插件 → 本地目录」选择 `plugins\preview-popout`。
+- **通过插件索引单独安装**：原生壳不随单插件仓库分发（它用硬链接复用本机 DSH 运行时，不能跨机器复制）；请从整包仓库 `dsh-plugins`（GitHub/Gitee）下载整包并运行 `setup\build-native.ps1`，再使用整包里的本插件。原生壳仅 Windows 可用。
+- 兼容性：DSH 0.3.0 系列（在 `0.3.0-rc.1` 上验证）；许可证：MIT。
 
 ## 涉及文件
 

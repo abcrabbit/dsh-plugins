@@ -1,0 +1,4 @@
+# Native shell is rebuilt per machine by setup/build-native.ps1 (bundled in the dsh-plugins release).
+native/
+node_modules/
+*.log

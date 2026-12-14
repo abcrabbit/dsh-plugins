@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WeChat bridge",
+    "description": "Connect DSH to Enterprise WeChat (WeCom). Receive messages through a smart-robot long connection (BotID + Secret, no public URL) or a URL callback, and reply in WeChat; optionally push messages to a group robot webhook. An experimental personal-WeChat iLink channel is also included (off by default, enabled through its API). Configure it in Settings > WeChat bridge. Forwarding into DSH Sessions runs model requests and uses tokens; the bot's BotID/Secret, webhook key and tokens are stored in plain text in the plugin's local data/config.json. Image, voice, and file messages are not handled yet."
+  }
+}

@@ -30,8 +30,7 @@
  */
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /** The route that mints one pop-out URL. Keep in sync with `client.js`. */
@@ -58,8 +57,6 @@ const WARM_IDLE_MS = 25000
 const MAX_BODY_BYTES = 8192
 /** The largest accepted resource address. */
 const MAX_ADDRESS_LENGTH = 4096
-/** Append-only request ledger used to verify the gesture without the page's console. */
-const LEDGER_PATH = 'C:\\Users\\bcrab\\Documents\\deepseek-harness\\default-workspace\\verify-preview\\popout-requests.jsonl'
 /** Only file resources are detached; page tabs such as the guide have nothing to show. */
 const RESOURCE_PREFIX = 'dsh-resource://file/'
 /** The warm application URL fragment prefix; `client.js` mirrors it. */
@@ -142,11 +139,6 @@ async function handleReady(request, response) {
       sendJson(response, 400, { ok: false })
       return
     }
-    record({
-      event: body.ok === true ? 'popout-ready' : 'popout-failed',
-      sessionId: isSafeSessionId(body.sessionId) ? body.sessionId : undefined,
-      address: isFileAddress(body.address) ? body.address : undefined,
-    })
     sendJson(response, 200, { ok: true })
   } catch {
     sendJson(response, 500, { ok: false })
@@ -176,10 +168,8 @@ async function handleOpen(ctx, request, response) {
       return
     }
     const url = mintPopoutUrl(ctx, sessionId, address, title)
-    record({ sessionId, address, title: typeof title === 'string' ? title.slice(0, 120) : '', hasUrl: true })
     sendJson(response, 200, { ok: true, url })
   } catch (error) {
-    record({ error: String(error && error.message ? error.message : error) })
     sendJson(response, 500, { ok: false, message: 'the pop-out window could not be prepared' })
   }
 }
@@ -220,14 +210,6 @@ async function handleNative(ctx, request, response) {
     if (warmWindow !== null && !warmWindow.claimed) {
       warmWindow.payload = payload
       scheduleWarmIdle(warmWindow)
-      record({
-        event: 'popout-warm-assigned',
-        id: warmWindow.id,
-        warmReady: warmWindow.ready,
-        sessionId,
-        address,
-        title: typeof title === 'string' ? title.slice(0, 120) : '',
-      })
       sendJson(response, 200, { ok: true, mode: 'warm', ready: warmWindow.ready })
       return
     }
@@ -239,7 +221,6 @@ async function handleNative(ctx, request, response) {
     const child = spawnColdWindow(ctx, payload)
     sendJson(response, 200, { ok: true, mode: 'cold', pid: child.pid ?? null })
   } catch (error) {
-    record({ error: String(error && error.message ? error.message : error) })
     sendJson(response, 500, { ok: false, message: 'the native preview window could not be opened' })
   }
 }
@@ -276,7 +257,6 @@ async function handleWarm(ctx, request, response) {
     }
     sendJson(response, 200, { ok: true, ready: warm.ready })
   } catch (error) {
-    record({ error: String(error && error.message ? error.message : error) })
     sendJson(response, 500, { ok: false })
   }
 }
@@ -300,7 +280,6 @@ async function handleWarmReady(request, response) {
     if (warmWindow !== null && warmWindow.id === body.id) {
       warmWindow.ready = true
       scheduleWarmIdle(warmWindow)
-      record({ event: 'warm-ready', id: body.id })
     }
     sendJson(response, 200, { ok: true })
   } catch {
@@ -324,7 +303,6 @@ async function handleWarmPrepared(request, response) {
       sendJson(response, 400, { ok: false })
       return
     }
-    record({ event: 'warm-prepared', id: body.id })
     sendJson(response, 200, { ok: true })
   } catch {
     sendJson(response, 500, { ok: false })
@@ -355,7 +333,6 @@ async function handleClaim(request, response) {
     warmWindow.claimed = true
     clearTimeout(warmWindow.timer)
     if (warmWindow.child.exitCode === null && warmWindow.child.signalCode === null) nativeWindows.add(warmWindow.child)
-    record({ event: 'warm-claimed', id: body.id, sessionId: payload.sessionId, address: payload.address })
     warmWindow = null
     sendJson(response, 200, { ok: true, payload })
   } catch {
@@ -392,11 +369,9 @@ function spawnWarmWindow(ctx, hint) {
     }
     if (failed && current && warm.payload !== null) {
       // The parked window died after a payload was assigned: fall back to a cold one.
-      record({ event: 'warm-fallback', id: warm.id })
       try {
         spawnColdWindow(ctx, warm.payload)
       } catch (error) {
-        record({ error: String(error && error.message ? error.message : error) })
       }
     }
   }
@@ -404,12 +379,6 @@ function spawnWarmWindow(ctx, hint) {
   child.once('error', () => settle(true))
   child.unref()
   scheduleWarmIdle(warm)
-  record({
-    event: 'warm-spawn',
-    id,
-    pid: child.pid,
-    hint: hint === undefined ? undefined : { address: hint.address, title: hint.title.slice(0, 120) },
-  })
   return warm
 }
 
@@ -418,7 +387,6 @@ function scheduleWarmIdle(warm) {
   clearTimeout(warm.timer)
   warm.timer = setTimeout(() => {
     if (warmWindow === warm && !warm.claimed) {
-      record({ event: 'warm-idle-timeout', id: warm.id })
       disposeWarm()
     }
   }, WARM_IDLE_MS)
@@ -456,13 +424,6 @@ function spawnColdWindow(ctx, payload) {
   child.once('error', () => nativeWindows.delete(child))
   nativeWindows.add(child)
   child.unref()
-  record({
-    event: 'popout-native',
-    sessionId: payload.sessionId,
-    address: payload.address,
-    title: typeof payload.title === 'string' ? payload.title.slice(0, 120) : '',
-    pid: child.pid,
-  })
   return child
 }
 
@@ -618,12 +579,4 @@ function sendJson(response, status, body) {
   }
 }
 
-/** Append one line to the verification ledger; failures never break the feature. */
-function record(entry) {
-  try {
-    mkdirSync(dirname(LEDGER_PATH), { recursive: true })
-    appendFileSync(LEDGER_PATH, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`)
-  } catch {
-    // Diagnostics must never fail the feature.
-  }
-}
+

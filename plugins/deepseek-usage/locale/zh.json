@@ -1,15 +1,15 @@
 {
   "meta": {
     "title": "余额与用量",
-    "description": "在左下角显示「余额/Token」入口，并在会话区查看 DeepSeek 账户全部历史用量、UncensoredLLM 中转余额与本机 Token 用量：余额、消费金额、Token 与调用次数，可按日期、API Key、模型筛选；两个账户余额约每 2 小时自动刷新。"
+    "description": "在左下角显示「余额/Token」入口，并在会话区查看 DeepSeek 账户全部历史用量、UncensoredLLM 中转余额、本机 Token 用量，以及 GLM / MiniMax / Kimi 等平台余额：余额、消费金额、Token 与调用次数，可按日期、API Key、模型筛选；余额约每 4 小时自动刷新。"
   },
   "footer.label": "余额/Token",
   "footer.aria": "DeepSeek 与 UncensoredLLM 余额",
-  "footer.hint": "查看 DeepSeek 与 UncensoredLLM 余额和用量（约每 2 小时自动刷新）",
+  "footer.hint": "查看 DeepSeek 与 UncensoredLLM 余额和用量（约每 4 小时自动刷新）",
   "footer.ds": "DS",
   "footer.ulm": "uLlm",
   "footer.loading": "…",
-  "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm}（约每 2 小时自动刷新）",
+  "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm}（约每 4 小时自动刷新）",
   "panel.title": "余额 / Token",
   "back": "返回会话",
   "refresh": "刷新",
@@ -41,7 +41,7 @@
   "card.bonus": "赠送余额 {amount}",
   "card.balanceUnavailable": "余额暂不可用",
   "card.ulmBalance": "UncensoredLLM 余额",
-  "card.ulmSub": "约每 2 小时自动刷新 · {time}",
+  "card.ulmSub": "约每 4 小时自动刷新 · {time}",
   "card.ulmUnavailable": "余额暂不可用",
   "card.ulmPending": "正在同步 UncensoredLLM 余额…",
   "card.ulmLow": "余额偏低，请及时充值",

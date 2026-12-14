@@ -1,15 +1,15 @@
 {
   "meta": {
     "title": "Balance and usage",
-    "description": "Adds a Balance/Token entry at the sidebar foot and shows the DeepSeek account full usage history, the UncensoredLLM relay balance and its local token usage: balance, spend, tokens and request counts, filterable by date, API key and model; both provider balances refresh about every 2 hours."
+    "description": "Adds a Balance/Token entry at the sidebar foot and shows the DeepSeek account full usage history, the UncensoredLLM relay balance and its local token usage, plus GLM / MiniMax / Kimi platform balances: balance, spend, tokens and request counts, filterable by date, API key and model; balances refresh about every 4 hours."
   },
   "footer.label": "Balance/Token",
   "footer.aria": "DeepSeek and UncensoredLLM balances",
-  "footer.hint": "View DeepSeek and UncensoredLLM balances and usage (auto-refreshes about every 2 hours)",
+  "footer.hint": "View DeepSeek and UncensoredLLM balances and usage (auto-refreshes about every 4 hours)",
   "footer.ds": "DS",
   "footer.ulm": "uLlm",
   "footer.loading": "…",
-  "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm} (auto-refreshes about every 2 hours)",
+  "footer.balancesHint": "DeepSeek {ds} · UncensoredLLM {ulm} (auto-refreshes about every 4 hours)",
   "panel.title": "Balance / Token",
   "back": "Back to conversation",
   "refresh": "Refresh",
@@ -41,7 +41,7 @@
   "card.bonus": "Granted balance {amount}",
   "card.balanceUnavailable": "Balance unavailable",
   "card.ulmBalance": "UncensoredLLM balance",
-  "card.ulmSub": "Auto-refreshes about every 2 hours · {time}",
+  "card.ulmSub": "Auto-refreshes about every 4 hours · {time}",
   "card.ulmUnavailable": "Balance unavailable",
   "card.ulmPending": "Syncing UncensoredLLM balance…",
   "card.ulmLow": "Low balance — top up soon",

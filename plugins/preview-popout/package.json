@@ -1,7 +1,13 @@
 {
   "name": "dsh-plugin-preview-popout",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
+  "license": "MIT",
+  "author": "bcrabbit",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/bcrabbit/dsh-plugin-preview-popout.git"
+  },
   "engines": {
     "dsh": "^0.3.0-rc.1"
   },
@@ -19,9 +25,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "README.md",
-    "native/electron/resources/app/main.js",
-    "native/electron/resources/app/package.json"
+    "README.md"
   ],
   "dsh": {
     "bundle": {

@@ -24,8 +24,8 @@
  * UncensoredLLM relay configured in this profile. The relay is OpenAI-compatible
  * and exposes `GET /v1/dashboard/billing/subscription`; `hard_limit_usd` is its
  * remaining prepaid balance. That key lives in the credentials service
- * (`UNCENSOREDLLM_API_KEY`) and never reaches the Client. Both provider balances
- * are refreshed about every two hours (and on a manual refresh).
+ * (`UNCENSOREDLLM_API_KEY`) and never reaches the Client. Provider balances
+ * are refreshed about every four hours (and on a manual refresh).
  *
  * UncensoredLLM token usage: the relay exposes no key-level usage history, so
  * this plugin folds the relay's provider usage out of the local Session logs
@@ -79,9 +79,9 @@ const ACCOUNT_CLIENT_VERSION = '0.3.0-rc.1'
 const ULM_CREDENTIAL_REF = 'UNCENSOREDLLM_API_KEY'
 const ULM_SUBSCRIPTION_URL = 'https://api.uncensoredllm.ai/v1/dashboard/billing/subscription'
 const ULM_TIMEOUT_MS = 20_000
-/** Both provider balances are refreshed roughly every two hours. */
-const BALANCE_TTL_MS = 2 * 60 * 60 * 1000
-const BALANCE_REFRESH_INTERVAL_MS = 2 * 60 * 60 * 1000
+/** Provider balances are refreshed roughly every four hours. */
+const BALANCE_TTL_MS = 4 * 60 * 60 * 1000
+const BALANCE_REFRESH_INTERVAL_MS = 4 * 60 * 60 * 1000
 /** UncensoredLLM prepaid balance (USD) that counts as "low" for the user. */
 const ULM_LOW_BALANCE_USD = 2
 /** Provider id the relay route registers in the LLM service. */
@@ -413,7 +413,7 @@ function createUsageStore(ctx) {
   /**
    * Read the UncensoredLLM prepaid balance through the relay's OpenAI-compatible
    * billing endpoint. The API key stays Host-side; a failed read keeps the last
-   * good figure and reports a stable error code. Cache TTL is two hours, matching
+   * good figure and reports a stable error code. Cache TTL is four hours, matching
    * the scheduled refresh cadence.
    */
   async function readUlmBalance(force) {

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "微信桥接",
+    "description": "把 DSH 接到企业微信。可以通过智能机器人「长连接」接收微信消息（BotID + Secret，无需公网地址），或使用 URL 回调模式；回答会发回微信，也可以推送消息到群机器人 Webhook。另有实验性的个人微信 iLink 通道（默认关闭，API 启用）。配置入口：设置 > 微信桥接。开启自动转发会用模型请求并消耗 token；BotID/Secret、Webhook key 与 token 以明文保存在插件本机 data/config.json。暂不处理图片、语音、文件消息。"
+  }
+}

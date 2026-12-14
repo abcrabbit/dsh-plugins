@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session cost",
+    "description": "Shows the current session's estimated cumulative cost in CNY under the composer. Each model actually called is priced separately, so switching models mid-session still accumulates correctly; local deployments are billed as 0. Click the amount for a per-model breakdown of estimated cost and tokens. Estimates only, not an invoice."
+  }
+}

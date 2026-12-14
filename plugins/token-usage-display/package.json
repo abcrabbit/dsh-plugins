@@ -1,0 +1,31 @@
+{
+  "name": "dsh-plugin-token-usage-display",
+  "version": "1.2.0",
+  "private": true,
+  "license": "MIT",
+  "author": "bcrabbit",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/bcrabbit/dsh-plugin-token-usage-display.git"
+  },
+  "description": "Shows the current session's estimated cost under the composer, priced per model actually used (local deployments are free); click the amount for a per-model breakdown.",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "docs", "README.md", "icon.svg"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+    }
+  }
+}

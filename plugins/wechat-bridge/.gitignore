@@ -1,0 +1,6 @@
+# Local settings, credentials, message history and generated QR login pages — never publish.
+data/
+weixin-login-qr.html
+test/mock-result.txt
+node_modules/
+*.log

@@ -1,0 +1,8 @@
+# Local pairing config written by `browser { action: "setup" }`; it holds this machine's bridge token.
+extension/bridge-config.json
+# Test artifacts
+.exttest-profile/
+.exttest-output/
+.selftest-profile/
+.selftest-output/
+node_modules/
