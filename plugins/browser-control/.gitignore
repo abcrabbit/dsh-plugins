@@ -2,6 +2,7 @@
 extension/bridge-config.json
 # Test artifacts
 .exttest-profile/
+.exttest-profile-gate/
 .exttest-output/
 .selftest-profile/
 .selftest-output/

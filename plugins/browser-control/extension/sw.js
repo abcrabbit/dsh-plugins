@@ -22,11 +22,21 @@ const RECONNECT_MAX_MS = 15000
 const DEBUGGER_PROTOCOL = '1.3'
 /** How long the options-page "test" button waits for the socket to open. */
 const CONNECTION_PROBE_TIMEOUT_MS = 4000
+/** Subprotocol that carries the bridge token outside the WebSocket URL. */
+const BRIDGE_SUBPROTOCOL = 'dsh-bridge.v1'
+/**
+ * The Host refreshes bridge-config.json every 15s while the bridge is up. Only
+ * attempt a WebSocket while the heartbeat is fresh, so a closed/restarting DSH
+ * never leaves net::ERR_CONNECTION_REFUSED entries in chrome://extensions.
+ */
+const BRIDGE_HEARTBEAT_STALE_MS = 90000
+/** While the bridge is offline, re-read the local config at this cadence (no network). */
+const BRIDGE_OFFLINE_RECHECK_MS = 3000
 /** chrome.storage.local keys. */
 const STORAGE_BRIDGE_URL = 'bridgeUrl'
 const STORAGE_CONTROLLED_TAB = 'controlledTabId'
 /** URL prefixes hidden from tabs.list, with about:blank kept visible. */
-const BLOCKED_TAB_URL_PREFIXES = ['chrome://', 'chrome-extension://', 'edge://', 'about:']
+const BLOCKED_TAB_URL_PREFIXES = ['chrome://', 'chrome-extension://', 'edge://', 'about:', 'chrome-error://', 'devtools://', 'view-source:', 'chrome-search://']
 const WEBSTORE_URL_MARKER = 'chrome.google.com/webstore'
 /** Badge labels and colors per connection state. */
 const BADGE_TEXT = { ON: 'ON', OFF: 'OFF', ERR: 'ERR', SET: 'SET' }
@@ -38,10 +48,16 @@ let socket = null
 let connected = false
 /** Resolved bridge URL, or '' before pairing. */
 let bridgeUrl = ''
+/** True when bridge-config.json reports a live, fresh Host bridge. */
+let bridgeReady = false
 /** Consecutive failed connection attempts, used for exponential backoff. */
 let reconnectAttempt = 0
 /** Pending reconnect timer, or null. */
 let reconnectTimer = null
+/** Pending local config re-check timer, or null. */
+let configRecheckTimer = null
+/** Guard against overlapping async connect() probes. */
+let connectPending = false
 /** True when the last socket failed before closing (badge shows ERR). */
 let socketErrored = false
 /** Id of the tab the Host claimed through tab.claim, or null. */
@@ -52,26 +68,48 @@ const attachedTabs = new Set()
 let bootstrapPromise = null
 
 /**
- * Resolve the bridge URL: saved value first, then the packaged config.
- * @returns {Promise<string>} bridge URL, or '' when unpaired.
+ * Resolve the bridge URL and whether the Host bridge is currently alive.
+ * The packaged bridge-config.json is refreshed by the Host with `online` and
+ * `heartbeatAt`; a stale/offline config means DSH is closed, so we only poll
+ * that local file instead of producing a failed WebSocket connection.
+ * @returns {Promise<{ url: string, ready: boolean }>} bridge state.
  */
-async function resolveBridgeUrl() {
-  try {
-    const stored = await chrome.storage.local.get(STORAGE_BRIDGE_URL)
-    const storedUrl = stored !== null && typeof stored === 'object' ? stored[STORAGE_BRIDGE_URL] : ''
-    if (typeof storedUrl === 'string' && storedUrl.trim() !== '') return storedUrl.trim()
-  } catch (error) {}
+async function resolveBridgeState() {
+  let config = null
   try {
     const response = await fetch(chrome.runtime.getURL(BRIDGE_CONFIG_PATH), { cache: 'no-store' })
     if (response.ok) {
-      const config = await response.json()
-      const packaged = config !== null && typeof config === 'object' && typeof config.url === 'string'
-        ? config.url.trim()
-        : ''
-      if (packaged !== '') return packaged
+      const parsed = await response.json()
+      if (parsed !== null && typeof parsed === 'object') config = parsed
     }
   } catch (error) {}
-  return ''
+  let storedUrl = ''
+  try {
+    const stored = await chrome.storage.local.get(STORAGE_BRIDGE_URL)
+    const value = stored !== null && typeof stored === 'object' ? stored[STORAGE_BRIDGE_URL] : ''
+    if (typeof value === 'string' && value.trim() !== '') storedUrl = value.trim()
+  } catch (error) {}
+  const configUrl = config !== null && typeof config.url === 'string' ? config.url.trim() : ''
+  const url = storedUrl !== '' ? storedUrl : configUrl
+  if (url === '') return { url: '', ready: false }
+  if (config === null) {
+    // A manually saved URL with no packaged config: keep the old behaviour.
+    return { url: url, ready: storedUrl !== '' }
+  }
+  if (config.online === false) return { url: url, ready: false }
+  if (typeof config.heartbeatAt === 'number') {
+    return { url: url, ready: Date.now() - config.heartbeatAt <= BRIDGE_HEARTBEAT_STALE_MS }
+  }
+  // Older Host builds wrote only { url }: accept it for backward compatibility.
+  return { url: url, ready: true }
+}
+
+/**
+ * Resolve the bridge URL only.
+ * @returns {Promise<string>} bridge URL, or '' when unpaired.
+ */
+async function resolveBridgeUrl() {
+  return (await resolveBridgeState()).url
 }
 
 /**
@@ -92,17 +130,25 @@ async function bootstrapInternal() {
     await ensureKeepaliveAlarm()
   } catch (error) {}
   try {
-    bridgeUrl = await resolveBridgeUrl()
+    const state = await resolveBridgeState()
+    bridgeUrl = state.url
+    bridgeReady = state.ready
   } catch (error) {
     bridgeUrl = ''
+    bridgeReady = false
   }
   try {
     if (bridgeUrl === '') {
       await setBadge('SET')
       return
     }
+    if (bridgeReady !== true) {
+      await setBadge('OFF')
+      scheduleConfigCheck()
+      return
+    }
     reconnectAttempt = 0
-    connect()
+    void connect()
   } catch (error) {
     try {
       await setBadge('ERR')
@@ -161,37 +207,78 @@ async function setBadge(state) {
   } catch (error) {}
 }
 
-/** Open the bridge WebSocket if it is not already connecting/connected. */
-function connect() {
-  if (bridgeUrl === '') {
-    void setBadge('SET')
-    return
-  }
+/**
+ * Open the bridge WebSocket if the Host heartbeat is fresh. When DSH is closed
+ * or restarting this reads the local config, keeps badge OFF, and retries the
+ * local read — never a failing network connection.
+ * @returns {Promise<void>} resolves once the attempt is scheduled or started.
+ */
+async function connect() {
   if (socket !== null && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
-  clearReconnectTimer()
-  socketErrored = false
-  let ws
+  if (connectPending) return
+  connectPending = true
   try {
-    ws = new WebSocket(bridgeUrl)
-  } catch (error) {
-    socketErrored = true
-    void setBadge('ERR')
-    scheduleReconnect()
-    return
+    let state
+    try {
+      state = await resolveBridgeState()
+    } catch (error) {
+      state = { url: '', ready: false }
+    }
+    bridgeUrl = state.url
+    bridgeReady = state.ready
+    if (bridgeUrl === '') {
+      await setBadge('SET')
+      scheduleConfigCheck()
+      return
+    }
+    if (bridgeReady !== true) {
+      await setBadge('OFF')
+      scheduleConfigCheck()
+      return
+    }
+    clearConfigCheck()
+    if (socket !== null && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
+    clearReconnectTimer()
+    socketErrored = false
+    let endpoint
+    try {
+      endpoint = new URL(bridgeUrl)
+    } catch (error) {
+      socketErrored = true
+      await setBadge('ERR')
+      scheduleReconnect()
+      return
+    }
+    const token = endpoint.searchParams.get('token') ?? ''
+    endpoint.searchParams.delete('token')
+    const protocols = token !== '' ? [BRIDGE_SUBPROTOCOL, token] : undefined
+    let ws
+    try {
+      ws = protocols === undefined
+        ? new WebSocket(endpoint.toString())
+        : new WebSocket(endpoint.toString(), protocols)
+    } catch (error) {
+      socketErrored = true
+      await setBadge('ERR')
+      scheduleReconnect()
+      return
+    }
+    socket = ws
+    ws.addEventListener('open', function () { void handleOpen(ws) })
+    ws.addEventListener('message', function (event) {
+      if (socket !== ws) return
+      if (typeof event.data === 'string') handleFrame(event.data)
+    })
+    ws.addEventListener('close', function () { handleClose(ws) })
+    ws.addEventListener('error', function () {
+      if (socket !== ws) return
+      socketErrored = true
+      void setBadge('ERR')
+      scheduleReconnect()
+    })
+  } finally {
+    connectPending = false
   }
-  socket = ws
-  ws.addEventListener('open', function () { void handleOpen(ws) })
-  ws.addEventListener('message', function (event) {
-    if (socket !== ws) return
-    if (typeof event.data === 'string') handleFrame(event.data)
-  })
-  ws.addEventListener('close', function () { handleClose(ws) })
-  ws.addEventListener('error', function () {
-    if (socket !== ws) return
-    socketErrored = true
-    void setBadge('ERR')
-    scheduleReconnect()
-  })
 }
 
 /**
@@ -204,6 +291,7 @@ async function handleOpen(ws) {
   connected = true
   reconnectAttempt = 0
   clearReconnectTimer()
+  clearConfigCheck()
   await setBadge('ON')
   sendEvent('hello', {
     extensionVersion: chrome.runtime.getManifest().version,
@@ -233,7 +321,7 @@ function scheduleReconnect() {
   reconnectAttempt = Math.min(reconnectAttempt + 1, 10)
   reconnectTimer = setTimeout(function () {
     reconnectTimer = null
-    connect()
+    void connect()
   }, delay)
 }
 
@@ -244,23 +332,35 @@ function clearReconnectTimer() {
   reconnectTimer = null
 }
 
+/** Poll the local config while the Host bridge is offline (no network error). */
+function scheduleConfigCheck() {
+  if (configRecheckTimer !== null) return
+  configRecheckTimer = setTimeout(function () {
+    configRecheckTimer = null
+    void connect()
+  }, BRIDGE_OFFLINE_RECHECK_MS)
+}
+
+/** Cancel a pending local config poll. */
+function clearConfigCheck() {
+  if (configRecheckTimer === null) return
+  clearTimeout(configRecheckTimer)
+  configRecheckTimer = null
+}
+
 /** Ensure the bridge is connecting; used by the keepalive alarm. */
 async function ensureConnected() {
   if (bridgeUrl === '') {
     await bootstrap()
-    if (bridgeUrl === '') {
-      await setBadge('SET')
-      return
-    }
   }
   if (socket !== null && (socket.readyState === WebSocket.CONNECTING || socket.readyState === WebSocket.OPEN)) return
-  if (reconnectTimer !== null) return
-  connect()
+  await connect()
 }
 
 /** Close the current socket without scheduling an automatic reconnect. */
 function closeSocket() {
   clearReconnectTimer()
+  clearConfigCheck()
   const ws = socket
   socket = null
   connected = false
@@ -644,6 +744,10 @@ async function framesListOp(args) {
   } catch (error) {
     tab = null
   }
+  // A stale controlled-tab id must be reported as an error; otherwise the Host
+  // keeps using a tab that no longer exists and Chrome fails later with
+  // "No tab with given id".
+  if (tab === null) throw opError('No tab with id ' + tabId, 'TAB_GONE')
   let frames = null
   try {
     frames = await chrome.webNavigation.getAllFrames({ tabId: tabId })
@@ -655,6 +759,7 @@ async function framesListOp(args) {
     frames = [{ frameId: 0, parentFrameId: -1, url: fallbackUrl }]
   }
   return {
+    tab: summaryTab(tab),
     frames: frames.map(function (frame) {
       const record = frame !== null && typeof frame === 'object' ? frame : {}
       return {
@@ -851,7 +956,7 @@ async function handleReconnectMessage(message, sendResponse) {
       sendResponse({ ok: true, url: '', connected: false })
       return
     }
-    connect()
+    await connect()
     sendResponse({ ok: true, url: bridgeUrl, connected: connected })
   } catch (error) {
     try {
@@ -873,14 +978,14 @@ async function handleTestMessage(sendResponse) {
       return
     }
     const startedAt = Date.now()
-    connect()
+    await connect()
     const deadline = Date.now() + CONNECTION_PROBE_TIMEOUT_MS
     while (Date.now() < deadline) {
       if (connected && socket !== null && socket.readyState === WebSocket.OPEN) {
         sendResponse({ ok: true, url: bridgeUrl, connected: true, latencyMs: Date.now() - startedAt })
         return
       }
-      if (socket === null) connect()
+      if (socket === null && reconnectTimer === null && configRecheckTimer === null) await connect()
       await sleep(100)
     }
     sendResponse({

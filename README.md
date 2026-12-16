@@ -6,8 +6,8 @@
 
 | 平台 | 发行版（推荐，直接下 zip） | 源码 |
 |---|---|---|
-| **GitHub** | [DSH-plugins-v1.5.4.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.5.4/DSH-plugins-v1.5.4.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
-| **Gitee** | [DSH插件包-v1.5.4.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.5.4/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.5.4.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
+| **GitHub** | [DSH-plugins-v1.5.5.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.5.5/DSH-plugins-v1.5.5.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
+| **Gitee** | [DSH插件包-v1.5.5.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.5.5/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.5.5.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
 
 也可以用页面上的 **Code → Download ZIP** 拿源码包，效果一样。
 
@@ -58,7 +58,7 @@
 | `deepseek-usage` | 1.5.1 | [v1.5.1](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.1) | [v1.5.1](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.1) |
 | `preview-popout` | 1.0.6 | [v1.0.6](https://github.com/abcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) | [v1.0.6](https://gitee.com/bcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) |
 | `token-usage-display` | 1.2.0 | [v1.2.0](https://github.com/abcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) | [v1.2.0](https://gitee.com/bcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) |
-| `browser-control` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.3) |
+| `browser-control` | 1.0.4 | [v1.0.4](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.4) | [v1.0.4](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.4) |
 | `wechat-bridge` | 0.1.3 | [v0.1.3](https://github.com/abcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) | [v0.1.3](https://gitee.com/bcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) |
 
 > `preview-popout` 的原生窗口壳不随单插件 zip 分发，仍需从本整包运行 `setup\build-native.ps1`（仅 Windows）。
@@ -76,6 +76,7 @@
 
 ## 更新记录
 
+- **v1.5.5**（2026-12-16）`browser-control` 升到 **1.0.4**（扩展 **1.0.1**）：修复扩展在 DSH 未运行时留下 `WebSocket ... net::ERR_CONNECTION_REFUSED` 错误记录的问题——Host 每 15 秒刷新桥心跳，扩展只在心跳新鲜时才连接，DSH 关闭/重启期间不再产生失败连接；token 改由 `Sec-WebSocket-Protocol` 发送并从连接 URL 剥离（错误日志不再泄露 token）；修复受控标签页被关闭或变为受保护页面时的 `No tab with given id` / 误选 `chrome://` 页面问题。升级后请在 `chrome://extensions` 点该扩展的「重新加载」（旧扩展需手动重载一次），旧「错误」记录点「全部清除」。其余插件同 v1.5.4。
 - **v1.5.4**（2026-12-15）`deepseek-usage` 升到 **1.5.1**：GLM 平台用量只跟随日期范围，不随 DeepSeek 模型筛选归零（与本地用量口径一致）。其余插件同 v1.5.3。
 - **v1.5.3**（2026-12-15）`deepseek-usage` 升到 **1.5.0**：接入 GLM 费用账单历史——可将 BigModel「财务 → 费用账单 → 费用明细」导出的 xlsx 用 `tools/import-glm-bills.py` 汇总为 GLM 平台 Token/调用（本次导入 2026-07-28 ~ 12-14 共 742,263,465 Token、71,701 次调用）；总览表格、总览/GLM 条形图悬停与 GLM 分区均显示 GLM 平台 Token/调用，并单列「不区分输入输出」Token。其余插件同 v1.5.2。
 - **v1.5.2**（2026-12-15）`deepseek-usage` 升到 **1.4.1**：Token 用量总览改为对齐表格（平台 / 模型 · Token · 调用次数 · 数据来源，含合计行）；总览与各平台条形图新增悬停卡片，显示当天合计、各平台 Token/调用以及各模型的 Token/调用明细（DeepSeek 每日也给出模型拆分）。其余插件同 v1.5.1。

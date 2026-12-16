@@ -11,6 +11,8 @@ import { createServer } from 'node:http'
 
 /** Handshake GUID fixed by RFC 6455. */
 const HANDSHAKE_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+/** Subprotocol used by newer extensions to carry the bridge token out of the URL. */
+const BRIDGE_SUBPROTOCOL = 'dsh-bridge.v1'
 
 /** Frame opcodes used by this implementation. */
 const OPCODE = {
@@ -282,6 +284,16 @@ export class WsBridgeServer {
   async start() {
     if (this.server !== null) return { port: this.port }
     const server = createServer((request, response) => {
+      const healthUrl = new URL(request.url ?? '/', `http://${this.host}`)
+      if (request.method === 'GET' && healthUrl.pathname === '/health') {
+        response.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          'access-control-allow-origin': '*',
+        })
+        response.end('{"ok":true}\n')
+        return
+      }
       response.writeHead(426, { 'content-type': 'text/plain; charset=utf-8' })
       response.end('WebSocket upgrade required\n')
     })
@@ -344,11 +356,23 @@ export class WsBridgeServer {
       reject(404, 'Not Found')
       return
     }
-    const token = url.searchParams.get('token') ?? ''
+    // Newer extensions send the token as a WebSocket subprotocol instead of a
+    // query parameter, so a failed connection never prints the token in the
+    // Chrome extension error log. The query form stays accepted for old builds.
+    const offeredProtocols = String(request.headers['sec-websocket-protocol'] ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter((value) => value !== '')
+    const urlToken = url.searchParams.get('token') ?? ''
+    const protocolToken = offeredProtocols.includes(this.token) ? this.token : ''
+    const token = urlToken !== '' ? urlToken : protocolToken
     if (!safeEqual(token, this.token)) {
       reject(401, 'Unauthorized')
       return
     }
+    const selectedProtocol = offeredProtocols.includes(BRIDGE_SUBPROTOCOL)
+      ? BRIDGE_SUBPROTOCOL
+      : offeredProtocols.includes(this.token) ? this.token : ''
     if (this.verifyOrigin) {
       const origin = String(request.headers.origin ?? '')
       if (!origin.startsWith('chrome-extension://')) {
@@ -362,14 +386,17 @@ export class WsBridgeServer {
       return
     }
     const accept = createHash('sha1').update(`${key}${HANDSHAKE_GUID}`).digest('base64')
-    try {
-      socket.write([
+    const responseHeaders = [
         'HTTP/1.1 101 Switching Protocols',
         'Upgrade: websocket',
         'Connection: Upgrade',
         `Sec-WebSocket-Accept: ${accept}`,
-        '',
-        '',
+      ]
+      .concat(selectedProtocol === '' ? [] : [`Sec-WebSocket-Protocol: ${selectedProtocol}`])
+      .concat(['', ''])
+    try {
+      socket.write([
+        ...responseHeaders,
       ].join('\r\n'))
     } catch {
       socket.destroy()

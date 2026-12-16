@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DSH Browser Control",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Browser-side half of DSH browser control: lets the DeepSeek Harness agent drive your real Chrome tabs over a local WebSocket bridge.",
   "minimum_chrome_version": "116",
   "permissions": [

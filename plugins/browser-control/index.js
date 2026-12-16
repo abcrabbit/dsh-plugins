@@ -113,11 +113,13 @@ export function apply(ctx, config) {
     session.dispose()
   }, 'browser-control: browser teardown')
 
-  // Extension mode: bind the loopback bridge as soon as the plugin is mounted so
-  // an already-installed extension reconnects after a DSH restart without waiting
-  // for the first tool call. Port conflicts surface through action=status.
+  // Extension mode: bind the loopback bridge and publish its heartbeat config
+  // as soon as the plugin is mounted, so an installed extension reconnects
+  // after a DSH restart without waiting for the first tool call, while staying
+  // quiet (no failed WebSocket) whenever DSH is not running.
   if (typeof session.prepareSetup === 'function') {
-    session.bridge.start().catch(() => {})
+    if (typeof session.ensureOnline === 'function') void session.ensureOnline()
+    else session.bridge.start().catch(() => {})
   }
 
   ctx.effect(() => ctx.tools.register({

@@ -18,7 +18,7 @@
 ```text
 DSH Host 插件 (Node)
   ├─ browser 工具：动作 → 目标标签页/帧
-  ├─ ExtensionBridge：127.0.0.1:9334/bridge?token=<随机>
+├─ ExtensionBridge：127.0.0.1:9334/bridge（token 走 Sec-WebSocket-Protocol，不放在实际连接的 URL 里）
   │     ├─ 控制指令：tabs / tab.claim / frames.list / frame.exec / cdp.send
   │     └─ 事件：hello、tab.updated、takeover（用户点停止）、cdp 对话框
   └─ 扩展与桥只在本机通信（Agent 读到的页面快照仍会发给你选择的模型）
@@ -65,14 +65,14 @@ https://raw.githubusercontent.com/abcrabbit/dsh-plugin-index/main/index.json
    browser { action: "setup" }
    ```
 
-   它会：启动本地桥、生成/读取随机 token、把配对地址写入 `extension/bridge-config.json`、在文件管理器中打开扩展目录。
+它会：启动本地桥、生成/读取随机 token、把配对地址写入 `extension/bridge-config.json`、在文件管理器中打开扩展目录。桥运行期间 Host 还会每 15 秒刷新该文件里的 `online/heartbeatAt`；扩展只在心跳新鲜时才发起 WebSocket 连接，所以 DSH 关闭或重启期间不会在 `chrome://extensions` 留下 `ERR_CONNECTION_REFUSED` 错误记录。
    > 仓库**不包含** `extension/bridge-config.json`（它含本机桥 token，由 `setup` 现场生成；已在 `.gitignore` 中排除），请不要把它提交到公开仓库。
 
 2. 在 Chrome 打开 `chrome://extensions`，右上角开启「开发者模式」。
 3. 点「加载已解压的扩展程序」，选择 `setup` 给出的目录（即本插件的 `extension/`）。
-4. 回到 DSH 执行 `browser { action: "status" }`，看到 `Extension: v1.0.0 ...` 即配对成功。
+4. 回到 DSH 执行 `browser { action: "status" }`，看到 `Extension: v1.0.1 ...` 即配对成功。
 
-配对是**自动**的：扩展启动时读取同目录下 `bridge-config.json` 的地址（也可在扩展的「选项」页手动填 WebSocket 地址覆盖）。不需要复制 token。
+配对是**自动**的：扩展读取同目录下 `bridge-config.json` 的地址（也可在扩展的「选项」页手动填 WebSocket 地址覆盖）。不需要复制 token。配置里的 `token` 只出现在本地文件与 `Sec-WebSocket-Protocol` 请求头中，扩展连接前会把它从 URL 剥离；因此即使握手失败，错误日志里也不会出现 token。
 
 > Chrome 137+ 起命令行参数 `--load-extension` 被禁用，但**手动「加载已解压的扩展程序」不受影响**。扩展要求 Chrome/Edge ≥ 116。扩展页面本身可随时从 `chrome://extensions` 移除，移除后 Agent 立即失去控制能力。
 
@@ -143,7 +143,7 @@ Interactive elements (7 of 9):
 
 `mode: cdp` 时沿用独立 profile 的配置：`port`(调试端口)、`executablePath`、`headless`、`profileDir`、`windowSize` 等，详见下方「CDP 模式」。
 
-token 只存在 `<DSH_HOME>/browser-control/bridge.json`，桥只监听 `127.0.0.1`，并校验 `Origin: chrome-extension://…` 与 token。
+token 只存在 `<DSH_HOME>/browser-control/bridge.json` 与配对文件 `extension/bridge-config.json`；桥只监听 `127.0.0.1`，并校验 `Origin: chrome-extension://…` 与 token（兼容旧版的 `?token=` 查询参数，新扩展用 `Sec-WebSocket-Protocol` 发送，实际连接的 URL 不带 token）。
 
 ## 安全与边界
 
@@ -163,7 +163,9 @@ token 只存在 `<DSH_HOME>/browser-control/bridge.json`，桥只监听 `127.0.0
 | --- | --- |
 | `Extension not connected` | 先 `action=setup`；确认 Chrome 已打开、扩展在 `chrome://extensions` 处于启用状态；确认没有别的程序占用 9334 端口（`status` 会报 `bridge port` 错误），必要时改 `bridgePort` 后重新 `setup`。 |
 | 扩展徽标 `SET` | 扩展没读到配对配置：重新执行 `action=setup`（会重写 `extension/bridge-config.json`），然后在 `chrome://extensions` 点该扩展的「重新加载」。 |
-| 扩展徽标 `ERR` | 桥没在运行：先执行 `action=status` 或 `action=setup` 让 DSH 启动桥。 |
+| 扩展徽标 `OFF` | DSH 没在运行或桥心跳已过期（正常状态）：扩展在本地每 3 秒检查一次配置，DSH 启动/重启后会自动连上，不需要重载扩展；期间不会发起失败的 WebSocket 连接。 |
+| 扩展徽标 `ERR` | 桥在运行但连接失败（如端口冲突/401/协议不符）：执行 `action=status` 查看桥状态；必要时重新 `action=setup` 后重载扩展。 |
+| `chrome://extensions` 的「错误」里有一条旧的 `WebSocket connection to 'ws://127.0.0.1:9334/bridge?token=…' failed: net::ERR_CONNECTION_REFUSED` | 扩展 1.0.0 在 DSH 未运行时重试连接留下的历史记录（当时 token 还在 URL 里）。扩展 **1.0.1** 起改用配置心跳 + 子协议 token，不再产生该错误；升级后在扩展的「错误」页点「全部清除」即可（旧记录不会自行消失）。 |
 | `debugger busy` / 截图退回可见区 | 关掉该标签页的 DevTools 后重试。 |
 | 页面元素点不到 | 先 `snapshot` 拿最新 ref；被遮挡的弹层可用 `click` + `wait`；特别顽固的用 `eval`。 |
 
@@ -172,6 +174,7 @@ token 只存在 `<DSH_HOME>/browser-control/bridge.json`，桥只监听 `127.0.0
 ```powershell
 node scripts\ws-selftest.mjs     # 回环 WebSocket 桥：鉴权/大帧/双向/重连（7 断言）
 node scripts\ext-e2e.mjs         # 扩展模式端到端：真 Chrome + 扩展 + 跨域 iframe（47 断言）
+node scripts\bridge-gate-test.mjs  # 心跳门控：offline 配置不发起 WebSocket；改 online 后免重载自动连上（7 断言）
 node scripts\selftest.mjs        # CDP 模式：自带 profile 的 Chrome（39 断言）
 ```
 

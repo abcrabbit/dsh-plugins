@@ -31,6 +31,23 @@ function positiveInteger(value, fallback) {
   return Math.floor(number)
 }
 
+/** URL prefixes that cannot be scripted through chrome.scripting. */
+const PROTECTED_TAB_PREFIXES = [
+  'chrome://', 'chrome-extension://', 'edge://', 'about:', 'chrome-error://',
+  'devtools://', 'view-source:', 'chrome-search://', 'chrome.google.com/webstore',
+]
+
+/**
+ * Whether a controlled-tab URL can be driven by the extension.
+ * @param {unknown} value tab URL.
+ * @returns {boolean} true for about:blank and ordinary web/file pages.
+ */
+function isControllableTabUrl(value) {
+  const url = typeof value === 'string' ? value : ''
+  if (url === '' || url === 'about:blank') return true
+  return !PROTECTED_TAB_PREFIXES.some((prefix) => url.startsWith(prefix) || url.includes(prefix))
+}
+
 /**
  * Resolve the extension-mode settings from the plugin config.
  * @param {Record<string, unknown>} [config] raw Loader row config.
@@ -95,6 +112,10 @@ export class ExtensionBackend {
     this.lastLaunchAt = 0
     /** @type {{ tabId: number, status: string, url: string, at: number } | null} */
     this.lastTabUpdate = null
+    /** @type {ReturnType<typeof setInterval> | null} */
+    this.heartbeatTimer = null
+    /** @type {boolean} */
+    this.heartbeatOnline = false
     this.bridge.on('cdp', (data) => this.#onCdpEvent(data))
     this.bridge.on('tab.updated', (data) => {
       if (data === null || typeof data !== 'object') return
@@ -119,6 +140,73 @@ export class ExtensionBackend {
     })
   }
 
+  /** The pairing URL written into extension/bridge-config.json. */
+  #pairingUrl() {
+    return `ws://127.0.0.1:${this.bridge.port}/bridge?token=${encodeURIComponent(this.settings.token)}`
+  }
+
+  /**
+   * Write the extension pairing config plus an online heartbeat. The extension
+   * only opens a WebSocket while this heartbeat is fresh, so a closed or
+   * restarting DSH no longer produces net::ERR_CONNECTION_REFUSED errors in
+   * chrome://extensions.
+   * @param {boolean} online whether the local bridge is currently serving.
+   * @returns {boolean} whether the file was written.
+   */
+  #writeBridgeConfig(online) {
+    try {
+      const manifestPath = join(this.settings.extensionDir, 'manifest.json')
+      if (!existsSync(manifestPath)) return false
+      mkdirSync(this.settings.extensionDir, { recursive: true })
+      writeFileSync(this.settings.extensionConfigPath, `${JSON.stringify({
+        url: this.#pairingUrl(),
+        online: online === true,
+        heartbeatAt: Date.now(),
+        pid: process.pid,
+      }, null, 2)}\n`, 'utf8')
+      this.heartbeatOnline = online === true
+      return true
+    } catch (error) {
+      void error
+      return false
+    }
+  }
+
+  /** Start (or keep) the bridge heartbeat written to the extension config. */
+  #startHeartbeat() {
+    this.#writeBridgeConfig(true)
+    if (this.heartbeatTimer !== null) return
+    this.heartbeatTimer = setInterval(() => {
+      this.#writeBridgeConfig(true)
+    }, 15000)
+    if (typeof this.heartbeatTimer.unref === 'function') this.heartbeatTimer.unref()
+  }
+
+  /** Stop the heartbeat and tell the extension the bridge is offline. */
+  #stopHeartbeat() {
+    if (this.heartbeatTimer !== null) {
+      clearInterval(this.heartbeatTimer)
+      this.heartbeatTimer = null
+    }
+    if (this.heartbeatOnline) this.#writeBridgeConfig(false)
+  }
+
+  /**
+   * Called once when the plugin loads: start the loopback bridge and announce
+   * it in the extension config without waiting for a browser connection.
+   * @returns {Promise<void>} resolves once the bridge started (or failed).
+   */
+  async ensureOnline() {
+    if (this.disposed) return
+    try {
+      await this.bridge.start()
+      this.#startHeartbeat()
+    } catch (error) {
+      void error
+      this.#stopHeartbeat()
+    }
+  }
+
   /**
    * Connect the bridge and return browser facts.
    * @param {{ launch?: boolean }} [options] whether launching the browser is allowed.
@@ -126,8 +214,12 @@ export class ExtensionBackend {
    */
   async ensure(options = {}) {
     if (this.disposed) throw new Error('浏览器控制插件已卸载')
-    if (this.bridge.connected) return { connected: true, port: this.bridge.port, peerInfo: this.bridge.peerInfo }
+    if (this.bridge.connected) {
+      this.#startHeartbeat()
+      return { connected: true, port: this.bridge.port, peerInfo: this.bridge.peerInfo }
+    }
     await this.bridge.start()
+    this.#startHeartbeat()
     if (options.launch !== false && this.settings.launchBrowser && !this.bridge.connected) {
       this.#launchUserBrowser()
     }
@@ -170,8 +262,10 @@ export class ExtensionBackend {
     let bridgeError = ''
     try {
       await this.bridge.start()
+      this.#startHeartbeat()
     } catch (error) {
       bridgeError = error instanceof Error ? error.message : String(error)
+      this.#stopHeartbeat()
     }
     const connected = this.bridge.connected
     let tabs = []
@@ -218,14 +312,10 @@ export class ExtensionBackend {
    */
   async prepareSetup() {
     await this.bridge.start()
-    const url = `ws://127.0.0.1:${this.bridge.port}/bridge?token=${encodeURIComponent(this.settings.token)}`
+    this.#startHeartbeat()
+    const url = this.#pairingUrl()
     const manifestPath = join(this.settings.extensionDir, 'manifest.json')
-    let wroteConfig = false
-    if (existsSync(manifestPath)) {
-      mkdirSync(this.settings.extensionDir, { recursive: true })
-      writeFileSync(this.settings.extensionConfigPath, `${JSON.stringify({ url }, null, 2)}\n`, 'utf8')
-      wroteConfig = true
-    }
+    const wroteConfig = this.#writeBridgeConfig(true)
     return {
       url,
       port: this.bridge.port,
@@ -303,6 +393,12 @@ export class ExtensionBackend {
           + '若是首次使用，先执行 browser action=setup。',
         )
       }
+      const message = error instanceof Error ? error.message : String(error)
+      if (/No tab with (given id|id)/i.test(message)) {
+        this.tabId = null
+        this.frameMap.clear()
+        throw new Error('受控标签页已关闭；请重试，下一次操作会自动重新接管当前标签页')
+      }
       throw error
     }
   }
@@ -321,8 +417,15 @@ export class ExtensionBackend {
     }
     if (this.tabId !== null) {
       try {
-        await this.#call('frames.list', { tabId: this.tabId }, 8000)
-        return this.tabId
+        const listed = await this.#call('frames.list', { tabId: this.tabId }, 8000)
+        const tab = listed !== null && typeof listed === 'object' ? listed.tab : null
+        if (tab !== null && tab !== undefined && isControllableTabUrl(tab.url)) return this.tabId
+        // The controlled tab turned into a protected page (chrome://, error page,
+        // extension page, ...): drop it so we can claim a usable tab below.
+        const stale = this.tabId
+        this.tabId = null
+        this.frameMap.clear()
+        this.#call('tab.release', { tabId: stale }, 3000).catch(() => {})
       } catch {
         this.tabId = null
         this.frameMap.clear()
@@ -1113,6 +1216,7 @@ export class ExtensionBackend {
   /** Release control and stop the bridge. */
   dispose() {
     this.disposed = true
+    this.#stopHeartbeat()
     void this.release()
     void this.bridge.stop()
     this.frameMap.clear()
