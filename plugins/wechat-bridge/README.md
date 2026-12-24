@@ -18,7 +18,7 @@ https://raw.githubusercontent.com/abcrabbit/dsh-plugin-index/main/index.json
 
 **方式二（手动）**：下载本仓库（`git clone` 或页面 Download ZIP），在 DSH「设置 → 插件 → 添加插件 → 本地目录」中选择本目录。
 
-- 兼容性：DSH 0.3.0 系列（在 `0.3.0-rc.1` 上验证）
+- 兼容性：DSH 0.4 系列（在 `0.4.0-alpha.1` 上验证；插件声明 `engines.dsh: ^0.4.0-alpha.1`）。DSH 0.3.x 及更早版本请使用整包 v1.5.5
 - 许可证：MIT
 
 > 页面分五段：① 出站推送 → ② 入站接收 → ③ 运行状态 → ④ 收件箱 → ⑤ 最近事件。修改后点「保存配置」才生效；「保存并发送测试消息」会先保存草稿再发送。

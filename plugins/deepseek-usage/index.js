@@ -84,7 +84,7 @@ const USER_AGENT = 'DeepSeek-Harness/usage-panel'
 /** Fallback currency when the export does not name one. */
 const CURRENCY_FALLBACK = 'CNY'
 /** Version string sent to the account service with client metadata. */
-const ACCOUNT_CLIENT_VERSION = '0.3.0-rc.1'
+const ACCOUNT_CLIENT_VERSION = '0.4.0-alpha.1'
 /** UncensoredLLM relay configured in this profile (OpenAI-compatible). */
 const ULM_CREDENTIAL_REF = 'UNCENSOREDLLM_API_KEY'
 const ULM_SUBSCRIPTION_URL = 'https://api.uncensoredllm.ai/v1/dashboard/billing/subscription'

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-browser-control",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "license": "MIT",
   "author": "bcrabbit",
@@ -9,7 +9,7 @@
     "url": "https://gitee.com/bcrabbit/dsh-plugin-browser-control.git"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Drive a real Chromium browser from DSH: navigation, page snapshots with element refs, clicks, typing, JavaScript, screenshots, and tabs over the DevTools Protocol.",

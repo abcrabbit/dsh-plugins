@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-session-delete-v3",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "private": true,
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Session delete queue: mark sessions for deletion, show them struck through in red, and cancel before the next app start.",

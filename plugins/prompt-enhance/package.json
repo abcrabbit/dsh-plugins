@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-prompt-enhance",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Adds an orange Enhance button beside the composer's send action that rewrites the draft into a clearer prompt with the default model.",

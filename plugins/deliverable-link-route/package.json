@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-deliverable-link-route",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Host half of the Deliverable Hover Menu: performs open, reveal, copy-file and copy-path actions for conversation file links.",

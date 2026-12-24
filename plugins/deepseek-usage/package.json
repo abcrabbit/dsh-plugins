@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-deepseek-usage",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "DeepSeek / UncensoredLLM / GLM / MiniMax / Kimi 余额与 Token 用量面板：左下角多平台余额条 + 会话区合并总览与各平台用量明细。",

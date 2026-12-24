@@ -1,9 +1,9 @@
 {
   "name": "dsh-plugin-deliverable-menu",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Adds a hover menu to conversation file links and delivered-file cards in Web chat: open with the system default program, open the containing folder, copy the file, or copy its full path.",

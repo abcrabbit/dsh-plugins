@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-token-usage-display",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "license": "MIT",
   "author": "bcrabbit",
@@ -10,7 +10,7 @@
   },
   "description": "Shows the current session's estimated cost under the composer, priced per model actually used (local deployments are free); click the amount for a per-model breakdown.",
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "exports": {

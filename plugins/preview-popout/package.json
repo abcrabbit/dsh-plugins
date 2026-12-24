@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-preview-popout",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "license": "MIT",
   "author": "bcrabbit",
@@ -9,7 +9,7 @@
     "url": "https://gitee.com/bcrabbit/dsh-plugin-preview-popout.git"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Detaches a right-side document preview tab into its own window: drag a tab chip out of the preview panel (or use its context menu) and the file reopens in a standalone browser window.",

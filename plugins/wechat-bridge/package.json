@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-wechat-bridge",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "license": "MIT",
   "author": "bcrabbit",
@@ -9,7 +9,7 @@
     "url": "https://gitee.com/bcrabbit/dsh-plugin-wechat-bridge.git"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "type": "module",
   "description": "Connect DSH to WeCom (smart-robot long connection, URL callback, group-robot webhook) and an experimental personal-WeChat iLink channel: receive messages into DSH and reply.",

@@ -1,13 +1,13 @@
 # DSH 插件分享包
 
-给 **DeepSeek Harness（DSH）桌面版** 用的 10 个小插件。不用懂代码，下载、解压、点几下就能装。当前版本适配 **DSH 0.3.0-rc.1**。
+给 **DeepSeek Harness（DSH）桌面版** 用的 10 个小插件。不用懂代码，下载、解压、点几下就能装。当前版本适配 **DSH 0.4.0-alpha.1**（插件声明 `engines.dsh: ^0.4.0-alpha.1`；DSH 0.3.x 及更早版本请用 v1.5.5）。
 
 ## 下载
 
 | 平台 | 发行版（推荐，直接下 zip） | 源码 |
 |---|---|---|
-| **GitHub** | [DSH-plugins-v1.5.5.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.5.5/DSH-plugins-v1.5.5.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
-| **Gitee** | [DSH插件包-v1.5.5.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.5.5/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.5.5.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
+| **GitHub** | [DSH-plugins-v1.6.0.zip](https://github.com/abcrabbit/dsh-plugins/releases/download/v1.6.0/DSH-plugins-v1.6.0.zip) | [仓库](https://github.com/abcrabbit/dsh-plugins) |
+| **Gitee** | [DSH插件包-v1.6.0.zip](https://gitee.com/bcrabbit/dsh-plugins/releases/download/v1.6.0/DSH%E6%8F%92%E4%BB%B6%E5%8C%85-v1.6.0.zip) | [仓库](https://gitee.com/bcrabbit/dsh-plugins) |
 
 也可以用页面上的 **Code → Download ZIP** 拿源码包，效果一样。
 
@@ -50,22 +50,22 @@
 
 | 插件 | 版本 | GitHub Release | Gitee Release |
 |---|---|---|---|
-| `screenshot-insert` | 1.3.4 | [v1.3.4](https://github.com/abcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.4) | [v1.3.4](https://gitee.com/bcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.4) |
-| `prompt-enhance` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.3) |
-| `deliverable-hover-menu` | 1.0.5 | [v1.0.5](https://github.com/abcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) | [v1.0.5](https://gitee.com/bcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.5) |
-| `deliverable-link-route` | 1.0.2 | [v1.0.2](https://github.com/abcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) | [v1.0.2](https://gitee.com/bcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.2) |
-| `session-delete-v3` | 3.0.4 | [v3.0.4](https://github.com/abcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) | [v3.0.4](https://gitee.com/bcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.4) |
-| `deepseek-usage` | 1.5.1 | [v1.5.1](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.1) | [v1.5.1](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.1) |
-| `preview-popout` | 1.0.6 | [v1.0.6](https://github.com/abcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) | [v1.0.6](https://gitee.com/bcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.6) |
-| `token-usage-display` | 1.2.0 | [v1.2.0](https://github.com/abcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) | [v1.2.0](https://gitee.com/bcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.0) |
-| `browser-control` | 1.0.4 | [v1.0.4](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.4) | [v1.0.4](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.4) |
-| `wechat-bridge` | 0.1.3 | [v0.1.3](https://github.com/abcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) | [v0.1.3](https://gitee.com/bcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.3) |
+| `screenshot-insert` | 1.3.5 | [v1.3.5](https://github.com/abcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.5) | [v1.3.5](https://gitee.com/bcrabbit/dsh-plugin-screenshot-insert/releases/tag/v1.3.5) |
+| `prompt-enhance` | 1.0.4 | [v1.0.4](https://github.com/abcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.4) | [v1.0.4](https://gitee.com/bcrabbit/dsh-plugin-prompt-enhance/releases/tag/v1.0.4) |
+| `deliverable-hover-menu` | 1.0.6 | [v1.0.6](https://github.com/abcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.6) | [v1.0.6](https://gitee.com/bcrabbit/dsh-plugin-deliverable-menu/releases/tag/v1.0.6) |
+| `deliverable-link-route` | 1.0.3 | [v1.0.3](https://github.com/abcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.3) | [v1.0.3](https://gitee.com/bcrabbit/dsh-plugin-deliverable-link-route/releases/tag/v1.0.3) |
+| `session-delete-v3` | 3.0.5 | [v3.0.5](https://github.com/abcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.5) | [v3.0.5](https://gitee.com/bcrabbit/dsh-plugin-session-delete-v3/releases/tag/v3.0.5) |
+| `deepseek-usage` | 1.5.2 | [v1.5.2](https://github.com/abcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.2) | [v1.5.2](https://gitee.com/bcrabbit/dsh-plugin-deepseek-usage/releases/tag/v1.5.2) |
+| `preview-popout` | 1.0.7 | [v1.0.7](https://github.com/abcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.7) | [v1.0.7](https://gitee.com/bcrabbit/dsh-plugin-preview-popout/releases/tag/v1.0.7) |
+| `token-usage-display` | 1.2.1 | [v1.2.1](https://github.com/abcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.1) | [v1.2.1](https://gitee.com/bcrabbit/dsh-plugin-token-usage-display/releases/tag/v1.2.1) |
+| `browser-control` | 1.0.5 | [v1.0.5](https://github.com/abcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.5) | [v1.0.5](https://gitee.com/bcrabbit/dsh-plugin-browser-control/releases/tag/v1.0.5) |
+| `wechat-bridge` | 0.1.4 | [v0.1.4](https://github.com/abcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.4) | [v0.1.4](https://gitee.com/bcrabbit/dsh-plugin-wechat-bridge/releases/tag/v0.1.4) |
 
 > `preview-popout` 的原生窗口壳不随单插件 zip 分发，仍需从本整包运行 `setup\build-native.ps1`（仅 Windows）。
 
 ## 兼容性
 
-- 适配 DSH **0.3.0-rc.1**（插件声明 `engines.dsh: ^0.3.0-rc.1`）；0.2.2 及更早版本请使用 v1.3.2
+- 适配 DSH **0.4.0-alpha.1**（插件声明 `engines.dsh: ^0.4.0-alpha.1`，接受 0.4.x 系列）；DSH 0.3.x 及更早版本请使用 v1.5.5
 - 插件源码不含任何个人数据、凭据或业务内容（本机配置在运行后由各插件自行生成，文件已在 `.gitignore` 中排除）
 - 自用分享，不保证长期维护
 
@@ -76,6 +76,7 @@
 
 ## 更新记录
 
+- **v1.6.0**（2026-12-24）适配 DSH **0.4.0-alpha.1**：DSH 升级后 10 个插件因 `engines.dsh: ^0.3.0-rc.1` 被新版拒绝加载；现已全部改为 `^0.4.0-alpha.1` 并升级补丁版本——`deepseek-usage` **1.5.2**（账户客户端版本元数据同步为 0.4.0-alpha.1）、`deliverable-hover-menu` **1.0.6**、`deliverable-link-route` **1.0.3**、`preview-popout` **1.0.7**、`prompt-enhance` **1.0.4**、`screenshot-insert` **1.3.5**、`session-delete-v3` **3.0.5**、`token-usage-display` **1.2.1**、`browser-control` **1.0.5**（扩展仍为 1.0.1）、`wechat-bridge` **0.1.4**。在 0.4.0-alpha.1 上逐个重新加载并核对：10 个插件全部 active；deepseek-usage、token-usage-display、prompt-enhance、screenshot-insert 的界面元素正常渲染；`browser status` 正常、微信工具返回消息；各插件 Host 路由均已注册；对 0.4 指南中的失效 API（旧服务键、布尔监听器参数、`workspace.path`、`renameWorkspace`、`newFilePreview` 等）逐一核对源码，无需改动调用代码。若你的 profile 里仍有 `ui-sidebar-documentpreview.newFilePreview`，可删除（新版已忽略该字段）。旧版本请使用 v1.5.5。
 - **v1.5.5**（2026-12-16）`browser-control` 升到 **1.0.4**（扩展 **1.0.1**）：修复扩展在 DSH 未运行时留下 `WebSocket ... net::ERR_CONNECTION_REFUSED` 错误记录的问题——Host 每 15 秒刷新桥心跳，扩展只在心跳新鲜时才连接，DSH 关闭/重启期间不再产生失败连接；token 改由 `Sec-WebSocket-Protocol` 发送并从连接 URL 剥离（错误日志不再泄露 token）；修复受控标签页被关闭或变为受保护页面时的 `No tab with given id` / 误选 `chrome://` 页面问题。升级后请在 `chrome://extensions` 点该扩展的「重新加载」（旧扩展需手动重载一次），旧「错误」记录点「全部清除」。其余插件同 v1.5.4。
 - **v1.5.4**（2026-12-15）`deepseek-usage` 升到 **1.5.1**：GLM 平台用量只跟随日期范围，不随 DeepSeek 模型筛选归零（与本地用量口径一致）。其余插件同 v1.5.3。
 - **v1.5.3**（2026-12-15）`deepseek-usage` 升到 **1.5.0**：接入 GLM 费用账单历史——可将 BigModel「财务 → 费用账单 → 费用明细」导出的 xlsx 用 `tools/import-glm-bills.py` 汇总为 GLM 平台 Token/调用（本次导入 2026-07-28 ~ 12-14 共 742,263,465 Token、71,701 次调用）；总览表格、总览/GLM 条形图悬停与 GLM 分区均显示 GLM 平台 Token/调用，并单列「不区分输入输出」Token。其余插件同 v1.5.2。
