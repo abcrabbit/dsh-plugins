@@ -21,7 +21,7 @@
  * and signed-browser-cookie admission guard it exactly like `/api`.
  */
 import { spawn } from 'node:child_process'
-import { join } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 
 /** The one route this plugin owns. Keep it in sync with `client.js`. */
 const ROUTE_PATH = '/dsh-deliverable-menu/copy'
@@ -39,7 +39,7 @@ const NUMERIC = /^\d+$/
 const PRESENT_OPEN_SEGMENT = 'present.open'
 
 /** Services the Host half needs before it can register the route. */
-export const inject = ['webServer', 'sessionQuery', 'workspaceFiles', 'sandboxPolicy', 'fs']
+export const inject = ['webServer', 'sessionQuery', 'workspaceFiles', 'fs']
 
 /**
  * Register the copy route for as long as this plugin is mounted.
@@ -207,6 +207,12 @@ function isPresentedData(value) {
 
 /**
  * Resolve the declared delivered file to its verified absolute Host path.
+ *
+ * DSH 0.4.0-alpha.2 moved Workspace Files to explicit workspace scope and
+ * location coordinates. Mirror the shipped `present.open` handler: resolve
+ * the Session's authorized roots first, choose the single local root (legacy
+ * relative declarations are ambiguous when a Session has several local
+ * roots), then stat `{ path }` inside that root.
  * @param ctx - Host plugin Context.
  * @param coordinates - Session identity, delivery event seq, and file index.
  * @returns the absolute Host path, verified through the filesystem mapping.
@@ -217,19 +223,27 @@ async function resolveDeliveredPath(ctx, coordinates) {
   const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(RESOLVE_TIMEOUT_MS) : undefined
   const read = await ctx.sessionQuery.readEvent({ sessionId, seq, before: 0, after: 0 }, signal)
   if (read === null || typeof read !== 'object') throw new RouteRefusal(404, 'file-unavailable', 'the delivered file is unavailable')
-  const { target, session } = read
+  const { target } = read
   if (target === null || typeof target !== 'object' || target.type !== 'deliverables/presented' || !isPresentedData(target.data)) {
     throw new RouteRefusal(404, 'file-unavailable', 'the delivered file is unavailable')
   }
   const file = target.data.files[index]
   if (!isPresentedFile(file)) throw new RouteRefusal(404, 'file-unavailable', 'the delivered file is unavailable')
-  const workspaceRoot = session !== null && typeof session === 'object' && typeof session.cwd === 'string' && session.cwd !== ''
-    ? session.cwd
-    : ctx.sandboxPolicy.workspaceRoot
-  if (typeof workspaceRoot !== 'string' || workspaceRoot === '') {
-    throw new RouteRefusal(503, 'unavailable', 'the workspace root is unavailable')
+  const scope = await ctx.workspaceFiles.scopeOf(sessionId, signal)
+  if (scope === undefined || scope === null || !Array.isArray(scope.roots)) {
+    throw new RouteRefusal(404, 'file-unavailable', 'the delivered file is unavailable')
   }
-  const stat = await ctx.workspaceFiles.stat({ sessionId, workspaceRoot }, file.path, signal)
+  const localRoots = scope.roots.filter((root) => root !== null && typeof root === 'object'
+    && root.host !== null && root.host !== undefined && root.host.kind === 'local'
+    && typeof root.rootDir === 'string' && root.rootDir !== '')
+  const [local, ...otherLocals] = localRoots
+  if (local === undefined) {
+    throw new RouteRefusal(409, 'file-unavailable', 'the delivered file is not on the local host')
+  }
+  if (otherLocals.length > 0 && !isAbsolute(file.path)) {
+    throw new RouteRefusal(409, 'file-unavailable', 'the delivered file workspace is ambiguous')
+  }
+  const stat = await ctx.workspaceFiles.stat(scope, { path: resolve(local.rootDir, file.path) }, signal)
   const hostPath = stat !== null && typeof stat === 'object' ? stat.absolutePath : undefined
   if (typeof hostPath !== 'string' || hostPath === '') {
     throw new RouteRefusal(404, 'file-unavailable', 'the delivered file is unavailable')
@@ -270,8 +284,13 @@ function respondResolutionFailure(ctx, response, error) {
     sendJson(response, error.status, { ok: false, code: error.code, message: error.message })
     return
   }
-  if (failureStatus(error) === 404) {
-    sendJson(response, 404, { ok: false, code: 'file-unavailable', message: 'the delivered file is unavailable' })
+  const status = failureStatus(error)
+  if (status === 404 || status === 409) {
+    sendJson(response, status, {
+      ok: false,
+      code: 'file-unavailable',
+      message: status === 409 ? 'the delivered file is not available on this Host' : 'the delivered file is unavailable',
+    })
     return
   }
   warnFail(ctx, 'delivered-file resolution failed')
@@ -279,13 +298,14 @@ function respondResolutionFailure(ctx, response, error) {
 }
 
 /**
- * Translate Session lookup and workspace fileservice failures into the status
+ * Translate Session lookup and workspace file service failures into the status
  * the browser retries from, mirroring the shipped deliverables plugin.
  * @param error - caught value.
- * @returns 404 for a missing Session, event, or file; 500 otherwise.
+ * @returns 404 for a missing Session, event, or file; 409 for a Host/file mismatch; 500 otherwise.
  */
 function failureStatus(error) {
   const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : undefined
+  if (code === 'workspace-file/host-not-authorized' || code === 'workspace-file/host-unavailable') return 409
   if (
     code === 'session/not-found'
     || code === 'workspace-file/not-found'
